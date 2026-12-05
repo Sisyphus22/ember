@@ -1,6 +1,6 @@
 {
   "name": "ember",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Ember: an interactive desktop globe of sea level, elevation, temperature and human history, built from open data.",
   "main": "main.js",
   "scripts": {
