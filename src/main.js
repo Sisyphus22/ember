@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLOBE_VERT, GLOBE_FRAG, ATMOS_VERT, ATMOS_FRAG } from './shaders.js';
 import { buildPaletteTexture, ELEV_BANDS, TEMP_STOPS, hexToRgb } from './palettes.js';
+import { setSeaStack } from './history.js';
+import { createHistoryMode } from './historyMode.js';
 
 const EW = 2160, EH = 1080;   // elevation grid
 const TW = 720, TH = 360;     // temperature grid
@@ -21,13 +23,23 @@ async function loadBin(name, Type) {
   return new Type(await res.arrayBuffer());
 }
 
-const [elev, tempRaw, borders, cgrid, countries] = await Promise.all([
+async function loadGz(name) {
+  const res = await fetch(`data/${name}`);
+  if (!res.ok) throw new Error(`Could not load ${name}`);
+  return new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+
+const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population] = await Promise.all([
   loadBin('elevation.bin', Int16Array),
   loadBin('temperature.bin', Int16Array),
   loadBin('borders.bin', Float32Array),
   loadBin('countrygrid.bin', Uint8Array),
   fetch('data/countries.json').then((r) => r.json()),
+  fetch('data/sealevel.json').then((r) => r.json()),
+  fetch('data/population.json').then((r) => r.json()),
+  loadGz('population.bin.gz'),
 ]);
+setSeaStack(Float32Array.from(seaStack));
 const countryById = new Map(countries.map((c) => [c.id, c]));
 
 // Area of one elevation cell in each row (km²); cells shrink towards the poles.
@@ -164,6 +176,7 @@ tempTex.wrapS = THREE.RepeatWrapping;
 const uniforms = {
   uElev: { value: elevTex },
   uMask: { value: maskTex },
+  uOverlay: { value: null },
   uTemp: { value: tempTex },
   uPalElev: { value: buildPaletteTexture('elevation-smooth') },
   uPalElevStep: { value: buildPaletteTexture('elevation-stepped') },
@@ -223,7 +236,7 @@ function elevAt(lon, lat) {
 function surfaceRadius(lon, lat) {
   const { h, i } = elevAt(lon, lat);
   let s = todayOcean[i] ? 0 : Math.max(h, 0);
-  if (uniforms.uMode.value === 0 && water[i]) s = uniforms.uSea.value;
+  if ((uniforms.uMode.value === 0 || uniforms.uMode.value === 3) && water[i]) s = uniforms.uSea.value;
   return 1 + (uniforms.uExag.value * Math.max(s, 0)) / (EARTH_R * 1000) + 0.0012;
 }
 
@@ -308,11 +321,13 @@ function setSeaLevel(level, { fromSlider = false } = {}) {
   if (!fromSlider) { $('sea-slider').value = levelToSlider(seaLevel); }
   paintRange($('sea-slider'));
   cancelAnimationFrame(seaRaf);
-  seaRaf = requestAnimationFrame(applyWater);
+  seaRaf = requestAnimationFrame(() => applyWater(seaLevel));
 }
 
-function applyWater() {
-  computeWater(seaLevel);
+// Recomputes the water mask for a sea level; the sea-level panel's figures only in that mode.
+function applyWater(level) {
+  uniforms.uSea.value = level;
+  computeWater(level);
   let flooded = 0, exposed = 0;
   const byCountry = new Float64Array(256);
   for (let i = 0; i < EW * EH; i++) {
@@ -326,6 +341,7 @@ function applyWater() {
   }
   maskTex.needsUpdate = true;
   updateBorders();
+  if (level !== seaLevel) return;
 
   const rows = [];
   if (seaLevel > 0) {
@@ -389,7 +405,10 @@ function setMode(m) {
   uniforms.uMode.value = m;
   for (const b of document.querySelectorAll('.modes button')) b.setAttribute('aria-selected', String(+b.dataset.mode === m));
   for (const s of document.querySelectorAll('.mode-body')) s.hidden = +s.dataset.for !== m;
-  $('ro-sea-row').hidden = m !== 0;
+  $('ro-sea-row').hidden = m !== 0 && m !== 3;
+  $('event-card').hidden = true;
+  if (m === 3) history.enter();
+  else if (uniforms.uSea.value !== seaLevel) applyWater(seaLevel);
   updateBorders();
 }
 
@@ -446,6 +465,15 @@ function updateReadout() {
   const tx = Math.min(TW - 1, Math.floor(((lon + 180) / 360) * TW)), ty = Math.min(TH - 1, Math.floor(((90 - lat) / 180) * TH));
   $('ro-temp-label').textContent = `Temp. in ${MONTHS[Math.round(month) % 12].slice(0, 3)}`;
   $('ro-temp').textContent = `${fmt(tempF[ty * TW + tx], 1)} °C`;
+  if (mode === 3) {
+    const [[l1, v1], [l2, v2]] = history.describe(lon, lat, countryOfCell[i]);
+    $('ro-temp-label').textContent = l1; $('ro-temp').textContent = v1;
+    $('ro-sea-label').textContent = l2; $('ro-sea').textContent = v2;
+    const hs = history.seaLevel;
+    if (ocean || water[i]) $('ro-elev').textContent = water[i] ? `${fmt(Math.max(0, hs - h))} m under the sea` : `${fmt(h)} m (dry land then)`;
+    return;
+  }
+  $('ro-sea-label').textContent = 'At this sea level';
   if (mode === 0) {
     const w = water[i];
     $('ro-sea').textContent = ocean && w ? `${fmt(seaLevel - h)} m of water`
@@ -568,7 +596,7 @@ window.addEventListener('resize', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-  if (e.key === '1' || e.key === '2' || e.key === '3') setMode(+e.key - 1);
+  if (['1', '2', '3', '4'].includes(e.key)) setMode(+e.key - 1);
   if (e.key === '/' ) { e.preventDefault(); searchEl.focus(); }
 });
 
@@ -585,10 +613,17 @@ function frame(now) {
   }
   // Light follows the camera, from its upper left, so the side you look at is always lit.
   uniforms.uLight.value.copy(lightView).applyQuaternion(camera.quaternion).normalize();
+  history.tick(now, mode === 3);
   if (flight || controls.autoRotate) updateReadout();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
+
+// ------------------------------------------------------------------ history
+const history = createHistoryMode({
+  elev, EW, EH, lakes, population, popMeta, countryById, uniforms, camera, flyTo, fmt, paintRange,
+  onSeaLevel: (level) => { if (mode === 3) applyWater(level); },
+});
 
 // ------------------------------------------------------------------ start
 buildElevationLegend();

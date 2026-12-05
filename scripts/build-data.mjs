@@ -234,7 +234,26 @@ async function buildBorders() {
   console.log(`  ${segs.length / 4} segments, ${countries.length} countries`);
 }
 
+// ---------------------------------------------------------------- Sea level history (Spratt & Lisiecki 2016)
+async function buildSeaLevel() {
+  console.log('Sea level history: Spratt & Lisiecki (2016) stack, NOAA NCEI');
+  const text = await fetchCached('spratt2016.txt', 'https://www.ncei.noaa.gov/pub/data/paleo/contributions_by_author/spratt2016/spratt2016.txt');
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => l.startsWith('age_calkaBP'));
+  const levels = [];
+  for (const line of lines.slice(start + 1)) {
+    const c = line.trim().split(/\t/);
+    if (c.length < 6) continue;
+    levels[+c[0]] = +(+c[5]).toFixed(1); // SeaLev_longPC1, metres relative to today, one value per thousand years
+  }
+  // Used as published. Its first few thousand years sit a few metres high (within its uncertainty);
+  // Ember uses a separate Holocene curve for the last 12,000 years.
+  await writeFile(path.join(outDir, 'sealevel.json'), JSON.stringify(levels));
+  console.log(`  ${levels.length} values, 0–${levels.length - 1} ka`);
+}
+
 const elev = await buildElevation();
+await buildSeaLevel();
 await buildTemperature(elev);
 await buildBorders();
 console.log('Done.');

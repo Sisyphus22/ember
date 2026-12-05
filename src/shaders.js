@@ -29,7 +29,7 @@ export const GLOBE_VERT = /* glsl */ `
     float wet = max(step(0.01, m.r) * step(h, uSea), step(0.5, m.b));
     float sea0 = step(0.01, m.g) * step(h, 0.0);
     float surf = max(h, 0.0) * (1.0 - sea0);
-    if (uMode == 0) surf = mix(surf, max(uSea, 0.0), wet);
+    if (uMode == 0 || uMode == 3) surf = mix(surf, max(uSea, 0.0), wet);
     vec3 p = d * (1.0 + uExag * surf / EARTH_M);
     vDir = d;
     vec4 w = modelMatrix * vec4(p, 1.0);
@@ -46,6 +46,7 @@ export const GLOBE_FRAG = /* glsl */ `
   uniform sampler2D uPalElev;
   uniform sampler2D uPalElevStep;
   uniform sampler2D uPalTemp;
+  uniform sampler2D uOverlay;
   uniform int uMode;
   uniform float uSea;
   uniform float uExag;
@@ -120,6 +121,15 @@ export const GLOBE_FRAG = /* glsl */ `
       float hh = ocean > 0.5 ? h : max(h, 1.0);
       vec3 base = elevColor(hh);
       col = base * mix(shadeLand, shadeSea, ocean);
+    } else if (uMode == 3) {
+      // History: a dark, quiet Earth under species ranges, ice sheets or people.
+      vec4 ov = texture(uOverlay, uv);
+      vec3 land = desaturate(texture(uPalElev, vec2(elevT(max(h, 1.0)), 0.5)).rgb, 0.6) * 0.42 * shadeLand;
+      float depth = max(uSea - h, 0.0);
+      vec3 sea = mix(srgb(vec3(0.07, 0.13, 0.19)), srgb(vec3(0.02, 0.04, 0.08)), smoothstep(0.0, 4500.0, depth)) * (0.6 + 0.45 * diffFlat);
+      land = mix(land, ov.rgb * (0.75 + 0.35 * diffLand), ov.a);
+      col = mix(land, sea, water);
+      isWaterSurface = water;
     } else {
       // Temperature, with a lighter touch of relief on land.
       float t = texture(uTemp, uv).r;

@@ -36,6 +36,7 @@
       <button role="tab" data-mode="0" aria-selected="true">Sea level</button>
       <button role="tab" data-mode="1" aria-selected="false">Elevation</button>
       <button role="tab" data-mode="2" aria-selected="false">Temperature</button>
+      <button role="tab" data-mode="3" aria-selected="false">History</button>
     </nav>
 
     <section class="mode-body" data-for="0">
@@ -65,7 +66,34 @@
       <div class="scale-ends"><span>−40 °C</span><span>0</span><span>+40 °C</span></div>
       <dl class="stats" id="temp-stats"></dl>
     </section>
+
+    <section class="mode-body" data-for="3" hidden>
+      <div class="big-figure history"><span id="hist-time">2017</span></div>
+      <p class="hint" id="hist-sub">People per km²</p>
+      <div class="month-row">
+        <button id="hist-play" class="round-btn" type="button" aria-label="Play through history">▶</button>
+        <div class="timeline">
+          <input id="hist-slider" type="range" min="0" max="1" step="0.0005" value="1" aria-label="Time">
+          <div class="ticks" id="hist-ticks"></div>
+        </div>
+      </div>
+      <div class="chips">
+        <button type="button" id="hist-prev">← Earlier event</button>
+        <button type="button" id="hist-next">Later event →</button>
+      </div>
+      <div id="hist-legend"></div>
+      <dl class="stats" id="hist-stats"></dl>
+      <p class="fineprint">The timeline is stretched so recent times get more room. Species ranges are a simplified picture drawn from where fossils and tools have been found; population from 10,000 BC on comes from the HYDE 3.2.1 reconstruction.</p>
+    </section>
   </aside>
+
+  <div class="markers" id="markers"></div>
+
+  <article class="event-card" id="event-card" hidden>
+    <p class="event-when" id="event-when"></p>
+    <h3 id="event-title"></h3>
+    <p id="event-text"></p>
+  </article>
 
   <section class="readout" id="readout" aria-live="polite">
     <div class="readout-title" id="ro-place">Hover over the globe</div>
@@ -73,7 +101,7 @@
       <div><dt>Position</dt><dd id="ro-pos">–</dd></div>
       <div><dt>Height</dt><dd id="ro-elev">–</dd></div>
       <div><dt id="ro-temp-label">Temperature</dt><dd id="ro-temp">–</dd></div>
-      <div id="ro-sea-row"><dt>At this sea level</dt><dd id="ro-sea">–</dd></div>
+      <div id="ro-sea-row"><dt id="ro-sea-label">At this sea level</dt><dd id="ro-sea">–</dd></div>
     </dl>
   </section>
 
@@ -101,6 +129,9 @@
       <li><a href="https://psl.noaa.gov/data/gridded/data.ghcncams.html" target="_blank">GHCN_CAMS gridded 2 m temperature</a>: monthly averages over land for 1991–2020, at 0.5°. Fan &amp; van den Dool (2008), NOAA PSL. Public domain.</li>
       <li><a href="https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html" target="_blank">NCEP/NCAR Reanalysis 1</a>: monthly long-term mean air temperature over the sea and where there are no land stations, adjusted for height at 6.5 °C per km. Kalnay et al. (1996), NOAA PSL. Public domain.</li>
       <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names, 1:50m. Public domain.</li>
+      <li><a href="https://doi.org/10.17026/dans-25g-gez3" target="_blank">HYDE 3.2.1</a>: population counts from 10,000 BC to 2017, read at 0.25°. Klein Goldewijk, Beusen, Doelman &amp; Stehfest (2017), Utrecht University / PBL, via DANS. CC0.</li>
+      <li><a href="https://www.ncei.noaa.gov/access/paleo-search/study/19982" target="_blank">Global sea level over the last 800,000 years</a>: the long principal-component stack of Spratt &amp; Lisiecki (2016), NOAA World Data Service for Paleoclimatology. Public domain. Further back in time, and over the last 12,000 years, the sea follows a simple model.</li>
+      <li>Human species ranges, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>
     </ul>
     <p class="fineprint">Sea level scenarios are a simple “bathtub” model: they show which land lies below a given water height and can be reached from the ocean. They leave out tides, land rising or sinking, and the time it takes ice to melt.</p>
   </dialog>
