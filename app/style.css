@@ -312,3 +312,6 @@ canvas.swarms { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 .animal-card .an-now span { display: block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--c); margin-bottom: 3px; }
 .animal-card .an-now b { color: var(--c); font-weight: 600; }
 .animal-card .an-km { margin-top: 8px; font-size: 14px; color: var(--muted); opacity: 1; }
+
+/* The mode tabs stay pinned at the top of the panel while its contents scroll underneath. */
+.panel > .modes { position: sticky; top: -14px; z-index: 3; background: #0b1226; box-shadow: 0 0 0 4px #0d1430, 0 10px 14px -6px rgba(3, 6, 16, 0.85); }
