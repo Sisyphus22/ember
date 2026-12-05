@@ -8,6 +8,7 @@ import { createHistoryMode } from './historyMode.js';
 import { createDetail } from './detail.js';
 import { createLabels } from './labels.js';
 import { createCountryPage } from './countryPage.js';
+import { createAnimalsMode } from './animalsMode.js';
 
 const EW = 2160, EH = 1080;   // elevation grid
 const TW = 720, TH = 360;     // temperature grid
@@ -505,6 +506,7 @@ function setMode(m) {
   borderLines.material.opacity = m === 4 ? 0.75 : 0.32;
   borderLines.material.color.set(m === 4 ? 0x5b4636 : 0xfff1e2);
   if (m !== 4) countryPage.close();
+  if (m === 5) animals.enter(); else animals.leave();
   if (m === 3) history.enter();
   else if (uniforms.uSea.value !== seaLevel) applyWater(seaLevel);
   updateBorders();
@@ -701,7 +703,7 @@ window.addEventListener('resize', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-  if (['1', '2', '3', '4', '5'].includes(e.key)) setMode(+e.key - 1);
+  if (['1', '2', '3', '4', '5', '6'].includes(e.key)) setMode(+e.key - 1);
   if (e.key === '/' ) { e.preventDefault(); searchEl.focus(); }
 });
 
@@ -721,6 +723,7 @@ function frame(now) {
   }
   detail.tick(now);
   labels.tick();
+  animals.tick(now);
   if (playing) {
     const dt = (now - lastPlay) / 1000; lastPlay = now;
     setMonth(month + dt * 1.2);
@@ -743,7 +746,7 @@ const detail = createDetail({ renderer, relief, RW, RH, waterLines, uniforms, ca
 
 // ------------------------------------------------------------------ names and the country page
 const labels = createLabels({ camera, atlas, fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' });
-const namesByMode = [false, false, false, false, true]; // Map mode shows names from the start
+const namesByMode = [false, false, false, false, true, false]; // Map mode shows names from the start
 $('show-names').addEventListener('change', (e) => { namesByMode[mode] = e.target.checked; labels.enabled = e.target.checked; });
 const countryPage = createCountryPage({
   atlas, countryById, cgrid, CW, CH, relief, RW, RH, EW, EH, elev, todayOcean, countryOfCell, rowArea,
@@ -753,6 +756,8 @@ const countryPage = createCountryPage({
   },
   tempRaw, TW, TH, population, popMeta, waterLines, borders, flyTo, fmt, fmtArea,
 });
+
+const animals = createAnimalsMode({ camera, canvas, flyTo, fmt, paintRange });
 
 // In Map mode, hovering outlines a country and clicking opens its page.
 function countryAtPointer(x, y) {
@@ -789,4 +794,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => $('loading').classList.add('done'));
 
 // Handle for scripted screenshots during development (see EMBER_SNAPSHOT in main.js).
-window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries };
+window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries, animals, setMode };

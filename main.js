@@ -16,7 +16,7 @@ function createWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#0d0b0a',
+    backgroundColor: '#060b1c',
     title: 'Ember',
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,

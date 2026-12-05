@@ -38,6 +38,7 @@
       <button role="tab" data-mode="2" aria-selected="false">Temperature</button>
       <button role="tab" data-mode="3" aria-selected="false">History</button>
       <button role="tab" data-mode="4" aria-selected="false">Map</button>
+      <button role="tab" data-mode="5" aria-selected="false">Animals</button>
     </nav>
 
     <section class="mode-body" data-for="0">
@@ -107,6 +108,26 @@
       </ul>
       <p class="fineprint">Names, borders, capitals and flags as of today. Borders and names follow Natural Earth, which shows some disputed areas as they are held in practice.</p>
     </section>
+    <section class="mode-body" data-for="5" hidden>
+      <div class="big-figure animals"><span id="an-date">1 January</span></div>
+      <p class="hint">Where migrating animals are through the year. Pick one to follow its journey, or click a swarm on the globe.</p>
+      <div class="month-row">
+        <button id="an-play" class="round-btn" type="button" aria-label="Play through the year">▶</button>
+        <div class="timeline">
+          <input id="an-slider" type="range" min="0" max="364.99" step="0.01" value="0" aria-label="Day of the year">
+          <div class="ticks" id="an-ticks"></div>
+        </div>
+      </div>
+      <div class="speed" id="an-speed" role="group" aria-label="Play speed">
+        <span>Speed</span>
+        <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="2" aria-pressed="false">2×</button>
+        <button type="button" data-speed="4" aria-pressed="false">4×</button>
+      </div>
+      <div id="an-groups"></div>
+      <p class="fineprint">Each dot stands for part of a population, not one animal. Routes and timings are a simplified summary of tracking studies; real animals vary from year to year. Click a group's name to hide or show it.</p>
+    </section>
   </aside>
 
   <div class="markers" id="markers"></div>
@@ -116,6 +137,16 @@
     <h3 id="event-title"></h3>
     <p class="event-where" id="event-where" hidden></p>
     <p id="event-text"></p>
+  </article>
+
+  <article class="event-card animal-card" id="animal-card" hidden>
+    <button class="close" id="animal-close" type="button" aria-label="Close">×</button>
+    <p class="event-when" id="animal-group"></p>
+    <h3 id="animal-name"></h3>
+    <p class="event-where" id="animal-latin"></p>
+    <p id="animal-text"></p>
+    <p class="an-now" id="animal-now"></p>
+    <p class="an-km" id="animal-km"></p>
   </article>
 
   <section class="readout" id="readout" aria-live="polite">
@@ -157,6 +188,7 @@
         <li><a href="https://github.com/lipis/flag-icons" target="_blank">flag-icons</a> by Panayiotis Lipiridis: country flags. MIT licence.</li>
       <li><a href="https://doi.org/10.17026/dans-25g-gez3" target="_blank">HYDE 3.2.1</a>: population counts from 10,000 BC to 2017, read at 0.25°. Klein Goldewijk, Beusen, Doelman &amp; Stehfest (2017), Utrecht University / PBL, via DANS. CC0.</li>
       <li><a href="https://www.ncei.noaa.gov/access/paleo-search/study/19982" target="_blank">Global sea level over the last 800,000 years</a>: the long principal-component stack of Spratt &amp; Lisiecki (2016), NOAA World Data Service for Paleoclimatology. Public domain. Further back in time, and over the last 12,000 years, the sea follows a simple model.</li>
+      <li>Animal migration routes and timings in the Animals tab are Ember's own simplified summary of published tracking studies and field guides (for example Movebank studies, the Wyoming Migration Initiative and national wildlife agencies).</li>
       <li>Human species ranges, migration routes, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>
     </ul>
     <p class="fineprint">Sea level scenarios are a simple “bathtub” model: they show which land lies below a given water height and can be reached from the ocean. They leave out tides, land rising or sinking, and the time it takes ice to melt.</p>
