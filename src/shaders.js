@@ -18,13 +18,23 @@ export const GLOBE_VERT = /* glsl */ `
   uniform float uExag;
   uniform float uSea;
   uniform int uMode;
+  uniform vec2 uTexel;
   varying vec3 vDir;
   varying vec3 vWorld;
 
   void main() {
     vec3 d = normalize(position);
     vec2 uv = dirToUv(d);
-    float h = textureLod(uElev, uv, 0.0).r;
+    // The mesh is coarser than the height data: average around the vertex, but lean towards the
+    // highest sample so ridges and peaks keep their height.
+    vec2 o = uTexel * 1.3;
+    float h0 = textureLod(uElev, uv, 0.0).r;
+    float h1 = textureLod(uElev, uv + vec2(o.x, 0.0), 0.0).r;
+    float h2 = textureLod(uElev, uv - vec2(o.x, 0.0), 0.0).r;
+    float h3 = textureLod(uElev, uv + vec2(0.0, o.y), 0.0).r;
+    float h4 = textureLod(uElev, uv - vec2(0.0, o.y), 0.0).r;
+    float hAvg = (h0 * 2.0 + h1 + h2 + h3 + h4) / 6.0;
+    float h = mix(hAvg, max(max(max(h1, h2), max(h3, h4)), h0), 0.4);
     vec3 m = textureLod(uMask, uv, 0.0).rgb;
     float wet = max(step(0.01, m.r) * step(h, uSea), step(0.5, m.b));
     float sea0 = step(0.01, m.g) * step(h, 0.0);
@@ -47,6 +57,8 @@ export const GLOBE_FRAG = /* glsl */ `
   uniform sampler2D uPalElevStep;
   uniform sampler2D uPalTemp;
   uniform sampler2D uOverlay;
+  uniform sampler2D uWater;
+  uniform float uRivers;
   uniform int uMode;
   uniform float uSea;
   uniform float uExag;
@@ -89,7 +101,7 @@ export const GLOBE_FRAG = /* glsl */ `
     float hS = texture(uElev, uv + vec2(0.0, uTexel.y)).r;
     vec3 east = vec3(cos(lon), 0.0, -sin(lon));
     vec3 north = vec3(-sin(lat) * sin(lon), cos(lat), -sin(lat) * cos(lon));
-    float k = 4.0 + uExag * 0.9;
+    float k = 2.5 + uExag * 0.42;
     vec3 nLand = normalize(d - k * ((hE - hW) / (2.0 * cellX) * east + (hN - hS) / (2.0 * cellY) * north));
     vec3 nSea = normalize(d - 0.35 * k * ((hE - hW) / (2.0 * cellX) * east + (hN - hS) / (2.0 * cellY) * north));
 
@@ -98,7 +110,12 @@ export const GLOBE_FRAG = /* glsl */ `
     float diffLand = max(dot(nLand, L), 0.0);
     float diffSea = max(dot(nSea, L), 0.0);
     float diffFlat = max(dot(d, L), 0.0);
-    float shadeLand = 0.32 + 0.85 * diffLand;
+    // Cavity: valleys a touch darker and ridges lighter than their surroundings, so mountains stand out.
+    vec2 o3 = uTexel * 3.5;
+    float hRing = (texture(uElev, uv + vec2(o3.x, 0.0)).r + texture(uElev, uv - vec2(o3.x, 0.0)).r
+                 + texture(uElev, uv + vec2(0.0, o3.y)).r + texture(uElev, uv - vec2(0.0, o3.y)).r) * 0.25;
+    float cavity = clamp((h - hRing) / 450.0, -1.0, 1.0) * step(0.0, h);
+    float shadeLand = (0.30 + 0.88 * diffLand) * (1.0 + 0.22 * cavity);
     float shadeSea = 0.38 + 0.75 * diffSea;
 
     vec3 col;
@@ -113,7 +130,9 @@ export const GLOBE_FRAG = /* glsl */ `
       vec3 flood = mix(srgb(vec3(1.0, 0.62, 0.25)), srgb(vec3(0.80, 0.20, 0.08)), smoothstep(0.0, 250.0, depth));
       flood = mix(flood * (0.6 + 0.5 * diffLand), land, 0.12);
       vec3 dry = mix(land, shelf, ocean);
-      vec3 wet = mix(flood, sea, ocean);
+      // Ember colours only for land the raised sea has newly reached, never for today's sea or lakes.
+      float newly = clamp(smoothstep(0.0, 0.35, m.r) - smoothstep(0.0, 0.35, m.g), 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.35, m.b));
+      vec3 wet = mix(sea, flood, newly * (1.0 - ocean));
       col = mix(dry, wet, water);
       isWaterSurface = water;
     } else if (uMode == 1) {
@@ -136,6 +155,22 @@ export const GLOBE_FRAG = /* glsl */ `
       vec3 base = texture(uPalTemp, vec2(clamp((t + 45.0) / 90.0, 0.0, 1.0), 0.5)).rgb;
       float shade = mix(0.55 + 0.55 * diffLand, 0.62 + 0.42 * diffFlat, ocean);
       col = base * shade * mix(1.0, 0.86, ocean);
+    }
+
+    // Rivers and lakes (Natural Earth). Derivatives come from a seamless coordinate so the texture's
+    // mip level doesn't jump where longitude wraps around.
+    vec2 gx = dFdx(uv), gy = dFdy(uv);
+    gx.x -= floor(gx.x + 0.5); gy.x -= floor(gy.x + 0.5);
+    vec2 wt = textureGrad(uWater, uv, gx, gy).rg;
+    float onLand = (1.0 - water) * (1.0 - ocean) * uRivers;
+    if (uMode != 2 && onLand > 0.0) {
+      vec3 riverCol = uMode == 1 ? srgb(vec3(0.16, 0.38, 0.62)) : uMode == 3 ? srgb(vec3(0.12, 0.26, 0.40)) : srgb(vec3(0.26, 0.52, 0.70));
+      vec3 lakeCol = uMode == 1 ? srgb(vec3(0.20, 0.45, 0.68)) : uMode == 3 ? srgb(vec3(0.07, 0.13, 0.19)) : srgb(vec3(0.20, 0.45, 0.60));
+      lakeCol *= 0.6 + 0.45 * diffFlat;
+      riverCol *= 0.65 + 0.4 * diffFlat;
+      col = mix(col, riverCol, clamp(wt.r * 1.25, 0.0, 1.0) * onLand * 0.9);
+      col = mix(col, lakeCol, wt.g * onLand);
+      isWaterSurface = max(isWaterSurface, wt.g * onLand);
     }
 
     // Glint on open water.

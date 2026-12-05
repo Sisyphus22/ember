@@ -1,10 +1,11 @@
 {
   "name": "ember",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ember: an interactive desktop globe of sea level, elevation, temperature and human history, built from open data.",
   "main": "main.js",
   "scripts": {
     "data": "node scripts/build-data.mjs",
+    "terrain": "node scripts/build-terrain.mjs",
     "icon": "node scripts/make-icon.mjs",
     "bundle": "esbuild src/main.js --bundle --format=esm --minify --target=chrome130 --outfile=app/renderer.js",
     "start": "npm run bundle && electron .",

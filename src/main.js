@@ -29,7 +29,7 @@ async function loadGz(name) {
   return new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 
-const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population] = await Promise.all([
+const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, reliefBytes, waterBytes] = await Promise.all([
   loadBin('elevation.bin', Int16Array),
   loadBin('temperature.bin', Int16Array),
   loadBin('borders.bin', Float32Array),
@@ -38,7 +38,13 @@ const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population] 
   fetch('data/sealevel.json').then((r) => r.json()),
   fetch('data/population.json').then((r) => r.json()),
   loadGz('population.bin.gz'),
+  loadGz('relief.bin.gz'),
+  loadGz('water.bin.gz'),
 ]);
+// Detailed terrain (4'): only for drawing; the 10' grid above drives sea level and statistics.
+const RW = 5400, RH = 2700;
+const relief = new Int16Array(reliefBytes.buffer, reliefBytes.byteOffset, RW * RH);
+const waterLines = new Float32Array(waterBytes.buffer, waterBytes.byteOffset, waterBytes.byteLength / 4);
 setSeaStack(Float32Array.from(seaStack));
 const countryById = new Map(countries.map((c) => [c.id, c]));
 
@@ -153,10 +159,10 @@ controls.minDistance = 1.25;
 controls.maxDistance = 9;
 controls.autoRotateSpeed = 0.35;
 
-// Elevation as a float texture (metres).
-const elevF = new Float32Array(EW * EH);
-for (let i = 0; i < elevF.length; i++) elevF[i] = elev[i];
-const elevTex = new THREE.DataTexture(elevF, EW, EH, THREE.RedFormat, THREE.FloatType);
+// Detailed elevation as a float texture (metres).
+const elevF = new Float32Array(RW * RH);
+for (let i = 0; i < elevF.length; i++) elevF[i] = relief[i];
+const elevTex = new THREE.DataTexture(elevF, RW, RH, THREE.RedFormat, THREE.FloatType);
 elevTex.magFilter = elevTex.minFilter = floatLinear ? THREE.LinearFilter : THREE.NearestFilter;
 elevTex.wrapS = THREE.RepeatWrapping;
 elevTex.needsUpdate = true;
@@ -166,6 +172,50 @@ const maskData = new Uint8Array(EW * EH * 4);
 const maskTex = new THREE.DataTexture(maskData, EW, EH, THREE.RGBAFormat, THREE.UnsignedByteType);
 maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter;
 maskTex.wrapS = THREE.RepeatWrapping;
+
+// Rivers (R) and lakes (G) from Natural Earth 1:10m, drawn once into a large texture.
+function buildWaterTexture() {
+  const W = 8192, H = 4096;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  g.lineJoin = g.lineCap = 'round';
+  const X = (lon) => ((lon + 180) / 360) * W, Y = (lat) => ((90 - lat) / 180) * H;
+  const lakes = [], rivers = [];
+  for (let k = 0; k < waterLines.length;) {
+    const kind = waterLines[k], rank = waterLines[k + 1], n = waterLines[k + 2];
+    (kind === 1 ? lakes : rivers).push([rank, k + 3, n]);
+    k += 3 + n * 2;
+  }
+  const trace = (start, n, close) => {
+    g.beginPath();
+    let plon = 0;
+    for (let j = 0; j < n; j++) {
+      const lon = waterLines[start + j * 2], lat = waterLines[start + j * 2 + 1];
+      if (j === 0 || Math.abs(lon - plon) > 180) g.moveTo(X(lon), Y(lat)); else g.lineTo(X(lon), Y(lat));
+      plon = lon;
+    }
+    if (close) g.closePath();
+  };
+  g.fillStyle = '#00ff00';
+  for (const [, start, n] of lakes) { trace(start, n, true); g.fill(); }
+  g.strokeStyle = '#ff0000';
+  rivers.sort((a, b) => b[0] - a[0]);
+  for (const [rank, start, n] of rivers) {
+    g.lineWidth = Math.max(0.9, 3.4 - rank * 0.28);
+    g.globalAlpha = Math.min(1, 1.15 - rank * 0.06);
+    trace(start, n, false); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.flipY = false; // row 0 is the north, as in the data textures
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+const waterTex = buildWaterTexture();
 
 // Temperature for the current (possibly fractional) month, °C.
 const tempF = new Float32Array(TW * TH);
@@ -177,21 +227,23 @@ const uniforms = {
   uElev: { value: elevTex },
   uMask: { value: maskTex },
   uOverlay: { value: null },
+  uWater: { value: waterTex },
+  uRivers: { value: 1 },
   uTemp: { value: tempTex },
   uPalElev: { value: buildPaletteTexture('elevation-smooth') },
   uPalElevStep: { value: buildPaletteTexture('elevation-stepped') },
   uPalTemp: { value: buildPaletteTexture('temperature') },
   uMode: { value: 0 },
   uSea: { value: 0 },
-  uExag: { value: 18 },
+  uExag: { value: 30 },
   uStepped: { value: 1 },
   uLight: { value: new THREE.Vector3(1, 1, 1).normalize() },
-  uTexel: { value: new THREE.Vector2(1 / EW, 1 / EH) },
+  uTexel: { value: new THREE.Vector2(1 / RW, 1 / RH) },
   uCamPos: { value: camera.position },
 };
 
 const globe = new THREE.Mesh(
-  new THREE.SphereGeometry(1, 720, 360),
+  new THREE.SphereGeometry(1, 2048, 1024),
   new THREE.ShaderMaterial({ vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG, uniforms }),
 );
 scene.add(globe);
@@ -233,9 +285,19 @@ function elevAt(lon, lat) {
   const x = Math.min(EW - 1, Math.max(0, Math.floor((((lon + 180) % 360 + 360) % 360 / 360) * EW)));
   return { h: elev[y * EW + x], i: y * EW + x };
 }
+// Highest detailed height around a point, so lines drawn on the globe stay above the terrain.
+function reliefMax(lon, lat) {
+  const cy = Math.floor(((90 - lat) / 180) * RH), cx = Math.floor((((lon + 180) % 360 + 360) % 360 / 360) * RW);
+  let m = -11000;
+  for (let dy = -2; dy <= 2; dy++) {
+    const y = Math.min(RH - 1, Math.max(0, cy + dy));
+    for (let dx = -2; dx <= 2; dx++) m = Math.max(m, relief[y * RW + ((cx + dx + RW) % RW)]);
+  }
+  return m;
+}
 function surfaceRadius(lon, lat) {
-  const { h, i } = elevAt(lon, lat);
-  let s = todayOcean[i] ? 0 : Math.max(h, 0);
+  const { i } = elevAt(lon, lat);
+  let s = todayOcean[i] ? 0 : Math.max(reliefMax(lon, lat), 0);
   if ((uniforms.uMode.value === 0 || uniforms.uMode.value === 3) && water[i]) s = uniforms.uSea.value;
   return 1 + (uniforms.uExag.value * Math.max(s, 0)) / (EARTH_R * 1000) + 0.0012;
 }
@@ -581,6 +643,7 @@ $('relief').addEventListener('input', (e) => {
 });
 let reliefTimer = 0;
 $('show-borders').addEventListener('change', (e) => { borderLines.visible = e.target.checked; });
+$('show-rivers').addEventListener('change', (e) => { uniforms.uRivers.value = e.target.checked ? 1 : 0; });
 $('auto-spin').addEventListener('change', (e) => { controls.autoRotate = e.target.checked; });
 $('reset-view').addEventListener('click', () => {
   flyTo(Math.atan2(HOME.x, HOME.z) / D2R, Math.asin(HOME.y / HOME.length()) / D2R, HOME.length());
@@ -634,3 +697,6 @@ setSeaLevel(0);
 paintRange($('relief'));
 requestAnimationFrame(frame);
 requestAnimationFrame(() => $('loading').classList.add('done'));
+
+// Handle for scripted screenshots during development (see EMBER_SNAPSHOT in main.js).
+window.emberDebug = { flyTo, camera, controls, uniforms };

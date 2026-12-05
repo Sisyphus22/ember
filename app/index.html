@@ -107,10 +107,11 @@
 
   <footer class="dock">
     <label class="dock-item">Relief
-      <input id="relief" type="range" min="0" max="60" step="1" value="18" aria-label="Relief exaggeration">
-      <output id="relief-out">18×</output>
+      <input id="relief" type="range" min="0" max="100" step="1" value="30" aria-label="Relief exaggeration">
+      <output id="relief-out">30×</output>
     </label>
     <label class="dock-item toggle"><input type="checkbox" id="show-borders" checked> Borders</label>
+    <label class="dock-item toggle"><input type="checkbox" id="show-rivers" checked> Rivers</label>
     <label class="dock-item toggle"><input type="checkbox" id="auto-spin"> Spin</label>
     <button class="ghost-btn" id="reset-view" type="button">Reset view</button>
   </footer>
@@ -125,10 +126,10 @@
     <h2>Sources</h2>
     <p>Ember is built entirely from open data, processed into compact grids when the app is built.</p>
     <ul>
-      <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank">ETOPO 2022 Global Relief Model</a>: land height and sea-floor depth, read every 10 arc-minutes. NOAA National Centers for Environmental Information (2022), doi:10.25921/fd45-gt74. Public domain.</li>
+      <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank">ETOPO 2022 Global Relief Model</a>: land height and sea-floor depth, read every 10 arc-minutes for the calculations and every 4 arc-minutes for drawing the globe. NOAA National Centers for Environmental Information (2022), doi:10.25921/fd45-gt74. Public domain.</li>
       <li><a href="https://psl.noaa.gov/data/gridded/data.ghcncams.html" target="_blank">GHCN_CAMS gridded 2 m temperature</a>: monthly averages over land for 1991–2020, at 0.5°. Fan &amp; van den Dool (2008), NOAA PSL. Public domain.</li>
       <li><a href="https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html" target="_blank">NCEP/NCAR Reanalysis 1</a>: monthly long-term mean air temperature over the sea and where there are no land stations, adjusted for height at 6.5 °C per km. Kalnay et al. (1996), NOAA PSL. Public domain.</li>
-      <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names, 1:50m. Public domain.</li>
+      <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names (1:50m), and rivers and lakes (1:10m). Public domain.</li>
       <li><a href="https://doi.org/10.17026/dans-25g-gez3" target="_blank">HYDE 3.2.1</a>: population counts from 10,000 BC to 2017, read at 0.25°. Klein Goldewijk, Beusen, Doelman &amp; Stehfest (2017), Utrecht University / PBL, via DANS. CC0.</li>
       <li><a href="https://www.ncei.noaa.gov/access/paleo-search/study/19982" target="_blank">Global sea level over the last 800,000 years</a>: the long principal-component stack of Spratt &amp; Lisiecki (2016), NOAA World Data Service for Paleoclimatology. Public domain. Further back in time, and over the last 12,000 years, the sea follows a simple model.</li>
       <li>Human species ranges, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>
