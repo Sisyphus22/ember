@@ -1,0 +1,108 @@
+// Mars content: facts, places worth a visit, missions on the ground and the places people might one day
+// live. Ember's own summary of NASA, ESA and published research. Longitudes are east, −180..180.
+
+export const FACTS = [
+  ['Size', '3,390 km radius', '53 % of Earth'],
+  ['Land', '145 M km²', 'about all of Earth’s land'],
+  ['Gravity', '3.71 m/s²', '38 % of Earth'],
+  ['A day (sol)', '24 h 39 min', '+40 min'],
+  ['A year', '687 days', '1.9 Earth years'],
+  ['Air', '~6 mbar, 95 % CO₂', '0.6 % of Earth'],
+  ['Temperature', 'about −63 °C', '−125 to +20 °C'],
+  ['Sunlight', '43 % of Earth’s', '1.52 × further'],
+  ['Radio delay', '3 to 22 min', 'each way'],
+  ['Moons', 'Phobos, Deimos', ''],
+];
+
+// Water-level presets (m above the areoid). The shorelines are traced from landforms that may mark the
+// edges of an ancient northern ocean; whether there was one is still debated.
+export const OCEANS = [
+  { level: -9000, label: 'Dry today' },
+  { level: -5500, label: 'Hellas lake' },
+  { level: -3800, label: 'Deuteronilus shore' },
+  { level: -2100, label: 'Arabia shore' },
+  { level: 0, label: 'Areoid 0 m' },
+];
+
+export const PLACES = [
+  { name: 'Olympus Mons', lon: -133.8, lat: 18.4, dist: 1.7, kind: 'Volcano',
+    text: 'The tallest volcano in the solar system: about 21.2 km above Mars’s “sea level”, roughly two and a half times Everest’s height above sea level, and 600 km across, about the size of Arizona or Poland. Its edge is a cliff up to 8 km high. Gravity is weak and the crust does not drift, so lava kept piling up in one place for billions of years.' },
+  { name: 'Tharsis volcanoes', lon: -112.5, lat: 1.5, dist: 2.2, kind: 'Volcanic region',
+    text: 'A bulge 5,000 km across and up to 10 km high carrying three giant volcanoes in a row: Arsia, Pavonis and Ascraeus Mons. Its weight is so great it bent the whole planet’s crust, and it may have tilted Mars on its axis.' },
+  { name: 'Valles Marineris', lon: -65, lat: -10, dist: 2.2, kind: 'Canyon',
+    text: 'A canyon system about 4,000 km long, up to 200 km wide and 7 km deep. On Earth it would stretch from New York to Los Angeles. The Grand Canyon (446 km long, 1.8 km deep) would fit in one of its side branches. It was torn open as Tharsis rose, then widened by landslides and water.' },
+  { name: 'Noctis Labyrinthus', lon: -101.5, lat: -7, dist: 1.6, kind: 'Maze of canyons',
+    text: 'The “labyrinth of the night”: a maze of steep-walled valleys at the western end of Valles Marineris, where the crust cracked over Tharsis. Morning clouds and fog often fill the valleys.' },
+  { name: 'Hellas basin', lon: 70, lat: -42, dist: 2.1, kind: 'Impact basin',
+    text: 'A crater 2,300 km wide, left by an asteroid about 4 billion years ago. Its floor is the lowest place on Mars, 8.2 km below the areoid. The air at the bottom is about twice as thick as on average, enough for liquid water to exist for a while on a warm day before it boils away.' },
+  { name: 'Kasei Valles', lon: -65, lat: 24, dist: 1.8, kind: 'Flood channels',
+    text: 'One of the great outflow channels, up to 400 km wide and 2,400 km long. Floods that dwarf anything on Earth burst out of the ground here, perhaps when underground ice melted, and poured north into the lowlands.' },
+  { name: 'Jezero crater', lon: 77.5, lat: 18.4, dist: 1.35, kind: 'Ancient lake',
+    text: 'A crater that once held a lake, with a river delta on its western side, like the ones at the mouths of rivers on Earth. Perseverance landed here in 2021 to look for signs of ancient life and to seal rock samples for a future trip back to Earth.' },
+  { name: 'Mount Sharp, Gale crater', lon: 137.8, lat: -5.1, dist: 1.4, kind: 'Layered mountain',
+    text: 'A 5.5 km tall mound of layered rock in the middle of Gale crater, built up from sediment over hundreds of millions of years. Curiosity has been climbing it since 2014, reading the layers like pages of Mars’s climate history, from wet to dry.' },
+  { name: 'North polar cap', lon: 0, lat: 86, dist: 2.0, kind: 'Ice cap',
+    text: 'A dome of water ice about 1,000 km across and up to 3 km thick, cut by spiral valleys carved by the wind. Each winter a layer of frozen carbon dioxide settles on top. Melted, the ice of both poles would cover Mars in water about 20 m deep.' },
+  { name: 'South polar cap', lon: -45, lat: -86, dist: 2.0, kind: 'Ice cap',
+    text: 'Water ice up to 3.7 km thick, topped by a permanent layer of frozen carbon dioxide pitted like Swiss cheese. In spring, gas bursting out from under the ice throws up dark fans and “spiders”.' },
+  { name: 'A lake under the ice?', lon: -167, lat: -81, dist: 1.6, kind: 'Possible buried water',
+    text: 'In 2018 radar on Mars Express found a bright reflection 1.5 km beneath the south polar ice, read as a pool of very salty liquid water. Other scientists think it may be clay or volcanic rock instead; the question is still open.' },
+  { name: 'Korolev crater', lon: 164.6, lat: 72.8, dist: 1.4, kind: 'Crater full of ice',
+    text: 'An 82 km wide crater filled with a block of water ice up to 1.8 km thick that stays all year: the cold air sinking into the crater acts as a lid that keeps it from vanishing.' },
+  { name: 'The “Face on Mars”', lon: -9.5, lat: 40.8, dist: 1.3, kind: 'Famous hill',
+    text: 'In 1976 a Viking photo of this hill in Cydonia looked like a giant face, thanks to low sunlight and blurry pixels. Sharper images from later orbiters show an ordinary eroded mesa: a good lesson in how our brains find faces everywhere.' },
+  { name: 'Medusae Fossae', lon: -160, lat: -3, dist: 1.8, kind: 'Wind-carved deposit',
+    text: 'A huge, soft deposit of volcanic ash and dust about half the size of the United States, carved by the wind into long ridges. It is thought to be the largest single source of the dust that blows around Mars.' },
+  { name: 'Elysium Mons', lon: 146.9, lat: 24.8, dist: 1.6, kind: 'Volcano',
+    text: 'The great volcano of Mars’s second volcanic region, rising about 14 km above the surrounding plains. Marsquakes recorded by InSight came from Cerberus Fossae nearby, so this region may still be stirring.' },
+  { name: 'The great divide', lon: 15, lat: 38, dist: 2.6, kind: 'North and south',
+    text: 'Mars has two faces: a smooth northern lowland about 5 km lower than the cratered southern highlands. One idea is that a giant impact early in its history made the north; another is that heat from inside the planet did. If there was ever an ocean, it lay in the north.' },
+];
+
+export const MISSIONS = [
+  { name: 'Mars 3', who: 'USSR', year: 1971, lon: -158, lat: -45, kind: 'Lander',
+    text: 'The first spacecraft to land softly on Mars, during a planet-wide dust storm. It sent signals for about 20 seconds before falling silent.' },
+  { name: 'Viking 1', who: 'NASA', year: 1976, lon: -47.95, lat: 22.27, kind: 'Lander',
+    text: 'The first long-lived lander, in Chryse Planitia. It sent the first colour photos from the surface and tested the soil for life, and worked for over six years.' },
+  { name: 'Viking 2', who: 'NASA', year: 1976, lon: 134.29, lat: 47.64, kind: 'Lander',
+    text: 'Landed in Utopia Planitia and photographed frost on the ground in winter. It worked for three and a half years.' },
+  { name: 'Pathfinder and Sojourner', who: 'NASA', year: 1997, lon: -33.22, lat: 19.13, kind: 'Lander and rover',
+    text: 'Bounced down on airbags in Ares Vallis, an old flood channel. Sojourner, the size of a microwave oven, was the first wheeled rover on another planet.' },
+  { name: 'Spirit', who: 'NASA', year: 2004, lon: 175.47, lat: -14.57, kind: 'Rover',
+    text: 'Planned to last 90 days, it explored Gusev crater for six years. A stuck wheel churned up almost pure silica, a sign of ancient hot springs.' },
+  { name: 'Opportunity', who: 'NASA', year: 2004, lon: -5.53, lat: -1.95, kind: 'Rover',
+    text: 'Found small round “blueberries” of haematite that formed in water, and drove 45 km, a record at the time, before a global dust storm covered its solar panels in 2018.' },
+  { name: 'Phoenix', who: 'NASA', year: 2008, lon: -125.75, lat: 68.22, kind: 'Lander',
+    text: 'Landed in the Arctic plains and scraped into water ice just under the soil. It also saw snow falling from clouds, which vanished before reaching the ground.' },
+  { name: 'Curiosity', who: 'NASA', year: 2012, lon: 137.44, lat: -4.59, kind: 'Rover',
+    text: 'A car-sized rover lowered on cables by a hovering “sky crane”. It showed that Gale crater once held a lake that could have supported life, and it is still climbing Mount Sharp.' },
+  { name: 'InSight', who: 'NASA', year: 2018, lon: 135.62, lat: 4.5, kind: 'Lander',
+    text: 'Listened to the planet’s interior: it recorded more than 1,300 marsquakes and measured the size of Mars’s liquid core, until dust ended its power in 2022.' },
+  { name: 'Perseverance and Ingenuity', who: 'NASA', year: 2021, lon: 77.45, lat: 18.44, kind: 'Rover and helicopter',
+    text: 'Perseverance is collecting rock samples in Jezero crater for a future return to Earth and made oxygen from Martian air. Ingenuity made the first powered flight on another planet and flew 72 times.' },
+  { name: 'Zhurong', who: 'China', year: 2021, lon: 109.93, lat: 25.07, kind: 'Rover',
+    text: 'China’s first rover, in southern Utopia Planitia. Its ground radar found layers that may be the beach deposits of an ancient sea.' },
+];
+
+// Ratings 0-3: water ice nearby, easy landing (low and flat: more air to brake in), warmth and sunlight,
+// shelter from radiation and cold.
+export const SETTLE = [
+  { name: 'Arcadia Planitia', lon: -168, lat: 40, ice: 3, land: 3, sun: 2, shelter: 1,
+    text: 'Radar and orbital mapping show sheets of water ice less than a metre under the soil across these wide, low plains, the best known reserve of easy-to-dig ice at a latitude that still gets decent sunlight. SpaceX has studied sites here for its first landings.' },
+  { name: 'Erebus Montes', lon: -174.5, lat: 35.7, ice: 3, land: 3, sun: 2, shelter: 2,
+    text: 'Low hills in the southern part of Arcadia, with buried ice nearby and some relief for shelter. One of the areas photographed in detail as a possible landing site for Starship.' },
+  { name: 'Phlegra Montes', lon: 163.7, lat: 40.4, ice: 3, land: 2, sun: 2, shelter: 2,
+    text: 'A chain of hills ringed by glaciers buried under a thin layer of dust and rock: hundreds of metres of nearly pure ice within reach. Flat plains between the hills could take landing craft.' },
+  { name: 'Deuteronilus Mensae', lon: 22, lat: 43.9, ice: 3, land: 2, sun: 2, shelter: 2,
+    text: 'Flat-topped hills along the old shoreline between north and south, wrapped in debris-covered glaciers. One of the “exploration zones” picked at NASA’s 2015 workshop on where the first crews should go.' },
+  { name: 'Hellas basin floor', lon: 66, lat: -38, ice: 2, land: 3, sun: 1, shelter: 2,
+    text: 'The deepest place on Mars has the thickest air: about twice the pressure, so landers brake better and people get a little more shielding from radiation. Glaciers line the rim. But dust storms often start here, and winters are cold.' },
+  { name: 'Valles Marineris', lon: -72.5, lat: -10, ice: 1, land: 1, sun: 3, shelter: 3,
+    text: 'Near the equator, so warmer and sunnier, and 7 km deep, so the air is thicker. Canyon walls would shelter a base and expose billions of years of rock. Landing between the cliffs is hard, and there is little ice.' },
+  { name: 'Lava tubes of Arsia Mons', lon: -121, lat: -8.5, ice: 1, land: 0, sun: 3, shelter: 3,
+    text: 'Holes on the volcano’s flanks open into caves, probably old lava tubes. Underground, a settlement would be shielded from radiation, meteorites and the swing between day and night. But they sit 10 km up, where the air is thinnest, far from ice.' },
+  { name: 'Jezero crater', lon: 77.5, lat: 18.4, ice: 1, land: 2, sun: 3, shelter: 1,
+    text: 'Well mapped and already visited by Perseverance, with clays and carbonates of interest to science, near the equator. Its drawback for living is water: little ice is known nearby.' },
+  { name: 'Korolev crater', lon: 164.6, lat: 72.8, ice: 3, land: 1, sun: 0, shelter: 1,
+    text: 'More water than any town could use: a crater filled with ice 1.8 km thick. But it is near the pole, with long dark winters, little sunlight for solar power, and carbon dioxide frost every winter.' },
+];

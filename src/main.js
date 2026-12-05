@@ -9,6 +9,7 @@ import { createDetail } from './detail.js';
 import { createLabels } from './labels.js';
 import { createCountryPage } from './countryPage.js';
 import { createAnimalsMode } from './animalsMode.js';
+import { createMars } from './mars.js';
 
 const EW = 2160, EH = 1080;   // elevation grid
 const TW = 720, TH = 360;     // temperature grid
@@ -556,6 +557,15 @@ function updateReadout() {
     return;
   }
   const lat = Math.asin(hit.y) / D2R, lon = Math.atan2(hit.x, hit.z) / D2R;
+  if (planet === 'mars') {
+    if (!mars.loaded) return;
+    const r = mars.readout(lon, lat);
+    $('ro-place').textContent = r.place;
+    $('ro-pos').textContent = `${fmt(Math.abs(lat), 2)}° ${lat >= 0 ? 'N' : 'S'}, ${fmt(Math.abs(lon), 2)}° ${lon >= 0 ? 'E' : 'W'}`;
+    $('ro-elev').textContent = r.height;
+    [[$('ro-temp-label'), $('ro-temp')], [$('ro-sea-label'), $('ro-sea')]].forEach(([k, v], j) => { k.textContent = r.rows[j][0]; v.textContent = r.rows[j][1]; });
+    return;
+  }
   const { h, i } = elevAt(lon, lat);
   const c = countryById.get(countryOfCell[i]);
   const ocean = todayOcean[i];
@@ -624,6 +634,7 @@ function renderResults() {
     `<li role="option" data-i="${i}" aria-selected="${i === activeResult}">${c.name}<small>${c.continent ?? ''}</small></li>`).join('');
 }
 function chooseCountry(c) {
+  if (planet === 'mars') { searchEl.value = c.name; results = []; renderResults(); mars.choose(c); searchEl.blur(); return; }
   searchEl.value = c.name;
   results = []; renderResults();
   const [x0, y0, x1, y1] = c.bbox;
@@ -636,6 +647,7 @@ function chooseCountry(c) {
 searchEl.addEventListener('input', () => {
   const q = searchEl.value.trim().toLowerCase();
   if (!q) { results = []; renderResults(); return; }
+  if (planet === 'mars') { results = mars.loaded ? mars.search(q) : []; activeResult = 0; renderResults(); return; }
   results = countries
     .filter((c) => c.name.toLowerCase().includes(q) || c.iso?.toLowerCase() === q)
     .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || (b.pop - a.pop))
@@ -686,7 +698,7 @@ $('relief').addEventListener('input', (e) => {
   reliefTimer = setTimeout(updateBorders, 80);
 });
 let reliefTimer = 0;
-$('show-borders').addEventListener('change', (e) => { borderLines.visible = e.target.checked; });
+$('show-borders').addEventListener('change', (e) => { borderLines.visible = e.target.checked && planet === 'earth'; });
 $('show-rivers').addEventListener('change', (e) => { uniforms.uRivers.value = e.target.checked ? 1 : 0; });
 $('auto-spin').addEventListener('change', (e) => { controls.autoRotate = e.target.checked; });
 $('reset-view').addEventListener('click', () => {
@@ -703,7 +715,8 @@ window.addEventListener('resize', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-  if (['1', '2', '3', '4', '5', '6'].includes(e.key)) setMode(+e.key - 1);
+  if (['1', '2', '3', '4', '5', '6'].includes(e.key)) { if (planet === 'mars') setPlanet('earth'); setMode(+e.key - 1); }
+  if (e.key === 'm' || e.key === 'M') setPlanet(planet === 'mars' ? 'earth' : 'mars');
   if (e.key === '/' ) { e.preventDefault(); searchEl.focus(); }
 });
 
@@ -721,16 +734,16 @@ function frame(now) {
     clearTimeout(reliefTimer);
     reliefTimer = setTimeout(updateBorders, 60);
   }
-  detail.tick(now);
-  labels.tick();
+  // Light follows the camera, from its upper left, so the side you look at is always lit.
+  uniforms.uLight.value.copy(lightView).applyQuaternion(camera.quaternion).normalize();
+  if (planet === 'mars') mars.tick(userExag, uniforms.uLight.value);
+  else { detail.tick(now); labels.tick(); }
   animals.tick(now);
   if (playing) {
     const dt = (now - lastPlay) / 1000; lastPlay = now;
     setMonth(month + dt * 1.2);
   }
-  // Light follows the camera, from its upper left, so the side you look at is always lit.
-  uniforms.uLight.value.copy(lightView).applyQuaternion(camera.quaternion).normalize();
-  history.tick(now, mode === 3);
+  history.tick(now, mode === 3 && planet === 'earth');
   if (flight || controls.autoRotate) updateReadout();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -747,7 +760,10 @@ const detail = createDetail({ renderer, relief, RW, RH, waterLines, uniforms, ca
 // ------------------------------------------------------------------ names and the country page
 const labels = createLabels({ camera, atlas, fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' });
 const namesByMode = [false, false, false, false, true, false]; // Map mode shows names from the start
-$('show-names').addEventListener('change', (e) => { namesByMode[mode] = e.target.checked; labels.enabled = e.target.checked; });
+$('show-names').addEventListener('change', (e) => {
+  if (planet === 'mars') { mars.names = e.target.checked; return; }
+  namesByMode[mode] = e.target.checked; labels.enabled = e.target.checked;
+});
 const countryPage = createCountryPage({
   atlas, countryById, cgrid, CW, CH, relief, RW, RH, EW, EH, elev, todayOcean, countryOfCell, rowArea,
   floodLevel: (level, out) => {
@@ -758,6 +774,42 @@ const countryPage = createCountryPage({
 });
 
 const animals = createAnimalsMode({ camera, canvas, flyTo, fmt, paintRange });
+
+// ------------------------------------------------------------------ Mars
+let planet = 'earth';
+const mars = createMars({ scene, camera, flyTo, fmt, paintRange, fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif', atmosVert: ATMOS_VERT });
+async function setPlanet(p) {
+  if (p === planet) return;
+  planet = p;
+  const onMars = p === 'mars';
+  for (const b of document.querySelectorAll('.planet button')) b.setAttribute('aria-selected', String(b.dataset.planet === p));
+  document.body.classList.toggle('on-mars', onMars);
+  $('mars-body').hidden = !onMars;
+  searchEl.placeholder = onMars ? 'Fly to a place on Mars…' : 'Fly to a country…';
+  searchEl.value = ''; results = []; renderResults();
+  if (onMars) {
+    countryPage.close();
+    animals.leave();
+    labels.enabled = false; labels.tick();
+    $('event-card').hidden = true;
+    globe.visible = atmosphere.visible = borderLines.visible = highlightLines.visible = false;
+    $('ro-sea-row').hidden = false;
+    $('show-names').checked = true;
+    if (!mars.loaded) { $('loading').querySelector('p').textContent = 'Landing on Mars…'; $('loading').classList.remove('done'); }
+    await mars.enter();
+    $('loading').classList.add('done');
+    if (planet !== 'mars') { mars.leave(); return; }
+    flyTo(-75, 8, 3.6);
+  } else {
+    mars.leave();
+    globe.visible = atmosphere.visible = highlightLines.visible = true;
+    borderLines.visible = $('show-borders').checked;
+    setMode(mode);
+    flyTo(Math.atan2(HOME.x, HOME.z) / D2R, Math.asin(HOME.y / HOME.length()) / D2R, HOME.length());
+  }
+  updateReadout();
+}
+for (const b of document.querySelectorAll('.planet button')) b.addEventListener('click', () => setPlanet(b.dataset.planet));
 
 // In Map mode, hovering outlines a country and clicking opens its page.
 function countryAtPointer(x, y) {
@@ -772,12 +824,12 @@ function countryAtPointer(x, y) {
 let downAt = null;
 canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
 canvas.addEventListener('pointerup', (e) => {
-  if (mode !== 4 || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
+  if (planet !== 'earth' || mode !== 4 || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
   const c = countryAtPointer(e.clientX, e.clientY);
   if (c) countryPage.open(c.id);
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (mode !== 4 || e.buttons) return;
+  if (planet !== 'earth' || mode !== 4 || e.buttons) return;
   const c = countryAtPointer(e.clientX, e.clientY);
   canvas.style.cursor = c ? 'pointer' : '';
   if (c && c !== highlighted) setHighlight(c);
@@ -794,4 +846,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => $('loading').classList.add('done'));
 
 // Handle for scripted screenshots during development (see EMBER_SNAPSHOT in main.js).
-window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries, animals, setMode };
+window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries, animals, setMode, setPlanet, mars };

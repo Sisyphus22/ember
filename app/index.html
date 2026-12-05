@@ -23,6 +23,11 @@
       <span class="brand-sub">living globe</span>
     </div>
 
+    <div class="planet" role="tablist" aria-label="Planet">
+      <button role="tab" type="button" data-planet="earth" aria-selected="true">Earth</button>
+      <button role="tab" type="button" data-planet="mars" aria-selected="false">Mars</button>
+    </div>
+
     <div class="search" role="search">
       <input id="search" type="search" placeholder="Fly to a country…" autocomplete="off" spellcheck="false" aria-label="Fly to a country">
       <ul id="search-results" class="search-results" role="listbox" hidden></ul>
@@ -128,6 +133,45 @@
       <div id="an-groups"></div>
       <p class="fineprint">Each dot stands for part of a population, not one animal. Routes and timings are a simplified summary of tracking studies; real animals vary from year to year. Click a group's name to hide or show it.</p>
     </section>
+    <section class="mars-body" id="mars-body" hidden>
+      <div class="mars-title"><span class="mars-dot"></span><div><h2>Mars</h2><p>The red planet, from NASA's laser altimeter</p></div></div>
+      <nav class="modes mars-tabs" id="mars-tabs" role="tablist" aria-label="Mars">
+        <button role="tab" type="button" data-tab="explore" aria-selected="true">Explore</button>
+        <button role="tab" type="button" data-tab="missions" aria-selected="false">Missions</button>
+        <button role="tab" type="button" data-tab="settle" aria-selected="false">Settle</button>
+        <button role="tab" type="button" data-tab="ocean" aria-selected="false">Ocean</button>
+        <button role="tab" type="button" data-tab="facts" aria-selected="false">Facts</button>
+      </nav>
+      <div class="mars-pane" data-pane="explore">
+        <p class="hint">The biggest volcano, the longest canyon and the deepest basin in the solar system, and more. Pick one to fly there.</p>
+        <div class="mars-list" id="mars-explore"></div>
+      </div>
+      <div class="mars-pane" data-pane="missions" hidden>
+        <p class="hint">Every spacecraft that has landed and worked on Mars, where it came down and what it found.</p>
+        <div class="mars-list" id="mars-missions"></div>
+      </div>
+      <div class="mars-pane" data-pane="settle" hidden>
+        <p class="hint">If people move to Mars, where would they build? The first towns need water ice they can dig, air thick enough to land through, sunlight for power and shelter from radiation. No place has all four.</p>
+        <div class="mars-list" id="mars-settle"></div>
+        <p class="fineprint">Sites studied at NASA's 2015 workshop on landing sites for human crews, in SpaceX's survey for Starship and in NASA's Subsurface Water Ice Mapping project. The ratings are Ember's own simple summary. No place has been chosen.</p>
+      </div>
+      <div class="mars-pane" data-pane="ocean" hidden>
+        <div class="big-figure"><span id="mars-level">Dry</span></div>
+        <p class="hint">Mars may once have had an ocean in its northern lowlands. Raise the water to see where it would lie.</p>
+        <input id="mars-sea" type="range" min="-9000" max="3000" step="50" value="-9000" aria-label="Water level on Mars">
+        <div class="scale-ends"><span>Dry</span><span>−3 km</span><span>+3 km</span></div>
+        <div class="chips" id="mars-oceans"></div>
+        <dl class="stats" id="mars-sea-stats"></dl>
+        <p class="fineprint">Heights are measured from the areoid, the level surface that plays the part of sea level on Mars. Water fills every place below the chosen level. The Deuteronilus and Arabia levels follow what may be ancient shorelines; whether they really are is still debated.</p>
+      </div>
+      <div class="mars-pane" data-pane="facts" hidden>
+        <table class="mars-facts"><thead><tr><th></th><th>Mars</th><th>vs Earth</th></tr></thead><tbody id="mars-facts"></tbody></table>
+        <p class="legend-title">Height</p>
+        <div class="ramp" id="mars-ramp"></div>
+        <div class="scale-ends"><span>−8.2 km</span><span>0</span><span>+21.2 km</span></div>
+        <p class="fineprint">Hover over Mars for the height, the air pressure and whether liquid water could last there. Relief is drawn at a third of the slider's value, as Mars's mountains are far taller than Earth's.</p>
+      </div>
+    </section>
   </aside>
 
   <div class="markers" id="markers"></div>
@@ -147,6 +191,16 @@
     <p id="animal-text"></p>
     <p class="an-now" id="animal-now"></p>
     <p class="an-km" id="animal-km"></p>
+  </article>
+
+  <div class="mars-markers" id="mars-markers"></div>
+  <article class="event-card animal-card mars-card" id="mars-card" hidden>
+    <button class="close" id="mars-close" type="button" aria-label="Close">×</button>
+    <p class="event-when" id="mars-card-kind"></p>
+    <h3 id="mars-card-title"></h3>
+    <p class="event-where" id="mars-card-where"></p>
+    <p id="mars-card-text"></p>
+    <div class="mars-rates" id="mars-card-rates" hidden></div>
   </article>
 
   <section class="readout" id="readout" aria-live="polite">
@@ -188,6 +242,9 @@
         <li><a href="https://github.com/lipis/flag-icons" target="_blank">flag-icons</a> by Panayiotis Lipiridis: country flags. MIT licence.</li>
       <li><a href="https://doi.org/10.17026/dans-25g-gez3" target="_blank">HYDE 3.2.1</a>: population counts from 10,000 BC to 2017, read at 0.25°. Klein Goldewijk, Beusen, Doelman &amp; Stehfest (2017), Utrecht University / PBL, via DANS. CC0.</li>
       <li><a href="https://www.ncei.noaa.gov/access/paleo-search/study/19982" target="_blank">Global sea level over the last 800,000 years</a>: the long principal-component stack of Spratt &amp; Lisiecki (2016), NOAA World Data Service for Paleoclimatology. Public domain. Further back in time, and over the last 12,000 years, the sea follows a simple model.</li>
+      <li><a href="https://pds-geosciences.wustl.edu/missions/mgs/megdr.html" target="_blank">MOLA Mission Experiment Gridded Data Records</a>: heights on Mars from the Mars Orbiter Laser Altimeter on Mars Global Surveyor, at 16 pixels per degree, relative to the areoid. Smith et al., NASA PDS Geosciences Node. Public domain.</li>
+      <li><a href="https://planetarynames.wr.usgs.gov/" target="_blank">Gazetteer of Planetary Nomenclature</a>: the names of craters, mountains, valleys and regions on Mars, as adopted by the International Astronomical Union. IAU / USGS Astrogeology. Public domain.</li>
+      <li>Mars places, missions and possible settlement sites are Ember's own summary of NASA, ESA and published research.</li>
       <li>Animal migration routes and timings in the Animals tab are Ember's own simplified summary of published tracking studies and field guides (for example Movebank studies, the Wyoming Migration Initiative and national wildlife agencies).</li>
       <li>Human species ranges, migration routes, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>
     </ul>

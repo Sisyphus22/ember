@@ -13,6 +13,14 @@
 - **Map:** a political map of the world with every country's name and flag, capitals and cities, and the names of oceans, seas, mountain ranges, deserts, plains, rivers and peaks; more names appear as you zoom in. The **Names** switch adds the same names to every other mode.
 - **Country pages:** click a country in Map mode to open its own page: a shaded elevation map of the country alone with its cities, rivers and lakes and a legend of how much land lies in each band of height, plus its capital, people, area, highest and lowest land, what a sea 1, 7, 66 or 200 m higher would flood (and how many people live there), its cities' heights, its monthly temperatures and its neighbours. **Compare** puts two countries side by side on the same height scale with a table of their figures.
 - **Animals:** 31 migrating species, including storks, cranes, swallows, Arctic terns, godwits, monarch butterflies, caribou, wildebeest, zebras, saiga, pronghorn, humpback, gray and blue whales, elephant seals and bats. Each moves as a glowing swarm along its yearly route, and you can play the year from January to December at ½× to 4×. Pick an animal, or click its swarm, to see its route and stops, where it is on that date and how far it travels in a year.
+- **Mars:** switch planets in the top bar (or press `M`). Mars is drawn from NASA's laser altimeter (MOLA) with its polar ice and about 1,900 official names, mountains with their summit heights. Its panel has five tabs:
+  - **Explore:** the solar system's biggest volcano, longest canyon and deepest basin, the possible lake under the south polar ice, the "Face on Mars" and more.
+  - **Missions:** every lander and rover that has worked there, from Mars 3 to Perseverance and Zhurong.
+  - **Settle:** where people might one day live, with each site rated for water ice, ease of landing, sunlight and shelter.
+  - **Ocean:** fill the northern lowlands up to the possible ancient shorelines.
+  - **Facts:** Mars compared with Earth.
+
+  Hovering shows the height, the air pressure and whether liquid water could last there.
 - **Terrain you can see:** the globe is drawn from elevation every 4 arc-minutes (about 7 km), and mountains really rise off the surface (30× by default, up to 100×). Ridges and valleys are shaded, and the major rivers and lakes are drawn on top; both can be switched off.
 - **Zoom right in:** close to the ground, Ember loads finer elevation for the area in view (1′, 30″ or down to 15″, about 450 m) from NOAA's ETOPO 2022 server, with sharp coastlines and thinner rivers to match. Each area downloads once and is kept in `%APPDATA%\Ember\tiles`; offline, the built-in 4′ terrain is used.
 - **Hover anywhere** for the country, coordinates, height or depth, temperature, and the water depth at the chosen sea level.
@@ -29,6 +37,10 @@
 | Political map | Egypt’s country page | Serbia and Romania compared |
 |---|---|---|
 | ![](docs/map.png) | ![](docs/country-egypt.png) | ![](docs/country-compare.png) |
+
+| Mars | An ocean at the Deuteronilus shoreline | Where people might live |
+|---|---|---|
+| ![](docs/mars.png) | ![](docs/mars-ocean.png) | ![](docs/mars-settle.png) |
 
 | All migrants in mid-March | White storks on their way north |
 |---|---|
@@ -61,6 +73,7 @@ Requires Node.js 20 or later.
 - `scripts/build-terrain.mjs` (`npm run terrain`) builds the detailed layers used only for drawing: ETOPO 2022 every 4 arc-minutes (`app/data/relief.bin.gz`) and the Natural Earth 1:10m rivers and lakes (`app/data/water.bin.gz`), which the app draws into a texture when it starts.
 - `scripts/build-atlas.mjs` (`npm run atlas`) gathers the names for Map mode from Natural Earth (countries with label points and political-map colours, populated places, marine and physical regions, peaks and river names) into `app/data/atlas.json`, and copies the country flags from `flag-icons`.
 - `src/labels.js` places the names on a canvas over the globe, by rank for the current zoom and without overlaps. `src/countryPage.js` draws the country pages, using the same detail tiles as zooming in.
+- `scripts/build-mars.mjs` (`npm run mars`) turns MOLA's 16 px/degree heights into Mars's terrain grids and the IAU names into labels; `src/mars.js` draws the Mars globe with its own shader, and `src/marsData.js` holds the places, missions and settlement sites.
 - `src/animals.js` holds each species' yearly route as dated keyframes; `src/animalsMode.js` moves a few hundred particles per species along them, each with its own offset in place and time, and draws them on a canvas over the globe.
 - `src/detail.js` picks a detail level from the camera height, lays a 3 × 3 mosaic of 480 × 480 tiles over the view and blends it into the shader. `main.js` fetches the tiles from ERDDAP in binary (`.dods`) form and caches them on disk.
 - `src/main.js` (bundled with esbuild into `app/renderer.js`) renders the globe with Three.js. A custom shader displaces the sphere by elevation, shades the relief from the height field, and colours it by mode. Shorelines are drawn from the interpolated height, so they follow contours rather than data cells.
@@ -77,6 +90,8 @@ Requires Node.js 20 or later.
 | [Natural Earth](https://www.naturalearthdata.com/) 1:50m and 1:10m | Country borders and names, cities, seas, mountain ranges, deserts, peaks, rivers and lakes | Public domain |
 | [flag-icons](https://github.com/lipis/flag-icons) | Country flags | MIT |
 | [HYDE 3.2.1](https://doi.org/10.17026/dans-25g-gez3), Klein Goldewijk et al. (2017), Utrecht University / PBL, via DANS | Population from 10,000 BC to 2017 | CC0 |
+| [MOLA MEGDR](https://pds-geosciences.wustl.edu/missions/mgs/megdr.html), Mars Global Surveyor, NASA PDS | Heights on Mars, 16 px/degree | Public domain |
+| [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/), IAU / USGS | Names on Mars | Public domain |
 | [Spratt & Lisiecki (2016)](https://www.ncei.noaa.gov/access/paleo-search/study/19982) sea-level stack, NOAA WDS Paleoclimatology | Sea level over the last 800,000 years | Public domain |
 
 Animal migration routes and timings are Ember's own simplified summary of published tracking studies and field guides. Human species ranges, migration routes and dates, ice-sheet outlines and the history notes are Ember's own simplified summary of the published fossil, archaeological and historical record: they show the broad picture, not exact borders.
@@ -85,7 +100,6 @@ The sea-level scenarios are a simple "bathtub" model: they leave out tides, land
 
 ## Roadmap ideas
 
-- Mars mode (MOLA elevation)
 - Land cover (ESA WorldCover) and population exposure (GHSL)
 
 ## Licence

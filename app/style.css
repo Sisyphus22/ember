@@ -315,3 +315,52 @@ canvas.swarms { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 
 /* The mode tabs stay pinned at the top of the panel while its contents scroll underneath. */
 .panel > .modes { position: sticky; top: -14px; z-index: 3; background: #0b1226; box-shadow: 0 0 0 4px #0d1430, 0 10px 14px -6px rgba(3, 6, 16, 0.85); }
+
+/* ---------- Mars ---------- */
+.planet { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(0, 0, 0, 0.3); }
+.planet button { height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-weight: 600; cursor: pointer; }
+.planet button:hover { color: var(--text); }
+.planet button[data-planet="earth"][aria-selected="true"] { background: linear-gradient(180deg, #4d8fd6, #2d63a8); color: #fff; }
+.planet button[data-planet="mars"][aria-selected="true"] { background: linear-gradient(180deg, #e0773f, #b0441f); color: #fff; }
+.mars-title { display: flex; align-items: center; gap: 12px; margin: 2px 0 14px; }
+.mars-title h2 { margin: 0; font: 600 26px/1.1 var(--font-display); }
+.mars-title p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+.mars-dot { width: 34px; height: 34px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #f3a06a, #c4532a 55%, #5e2414); box-shadow: 0 0 18px rgba(232, 110, 60, .55); }
+.mars-tabs { grid-template-columns: repeat(5, 1fr); }
+.mars-tabs button { font-size: 12px; }
+.mars-tabs button[aria-selected="true"] { background: linear-gradient(180deg, #e0773f, #b0441f); color: #fff; box-shadow: 0 4px 16px rgba(224, 119, 63, 0.35); }
+.mars-list { display: grid; gap: 4px; }
+.mars-row { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 9px; border: 1px solid transparent; background: rgba(255, 255, 255, .03); color: var(--text); cursor: pointer; }
+.mars-row:hover { border-color: rgba(224, 119, 63, .45); }
+.mars-row.on { border-color: #e0773f; background: rgba(224, 119, 63, .16); }
+.mars-row b { display: block; font-weight: 600; font-size: 14px; }
+.mars-row small { color: var(--muted); font-size: 12px; }
+.mars-row .yr { display: inline-block; min-width: 40px; color: #ff9a62; font-weight: 600; }
+.rates { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.rates > span { display: inline-flex; align-items: center; gap: 5px; }
+.rate { display: inline-flex; gap: 2px; }
+.rate i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.rate i.on { background: #6fd1ff; box-shadow: 0 0 5px rgba(111, 209, 255, .7); }
+.mars-rates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 15px; }
+.mars-rates div { display: flex; justify-content: space-between; align-items: center; }
+.mars-rates .rate i { width: 10px; height: 10px; }
+.mars-card { --c: #ff9a62; }
+.mars-card .event-where { font-style: normal; font-size: 14px; color: var(--muted); }
+.mars-facts { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.mars-facts th, .mars-facts td { text-align: left; padding: 5px 4px; border-bottom: 1px solid rgba(255, 255, 255, .06); vertical-align: top; }
+.mars-facts thead th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; }
+.mars-facts tbody th { color: var(--muted); font-weight: 500; }
+.mars-facts td:last-child { color: #ffb489; font-size: 12px; }
+#mars-sea { width: 100%; }
+.mars-markers { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.mars-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.mars-marker span { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #ffd2a8; box-shadow: 0 0 0 2px rgba(20, 10, 6, .8), 0 0 10px 2px rgba(255, 150, 80, .8); }
+.mars-marker.missions span { border-radius: 3px; transform: rotate(45deg); background: #fff1c9; }
+.mars-marker.settle span { background: #7fdcff; box-shadow: 0 0 0 2px rgba(5, 15, 30, .8), 0 0 12px 3px rgba(111, 209, 255, .85); }
+.mars-marker em { position: absolute; left: 12px; top: -9px; white-space: nowrap; font: 600 12.5px var(--font); font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 6px #000; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.mars-marker:hover em, .mars-marker.current em { opacity: 1; }
+.mars-marker.current span { animation: pulse 1.6s ease-in-out infinite; }
+body.on-mars .panel > .modes, body.on-mars .panel > .mode-body { display: none !important; }
+body.on-mars .markers, body.on-mars .routes, body.on-mars canvas.swarms { display: none; }
+body.on-mars .dock-item:has(#show-borders), body.on-mars .dock-item:has(#show-rivers) { display: none; }
+.mars-marker.explore.current:not(:hover) em { opacity: 0; }

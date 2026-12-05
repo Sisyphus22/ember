@@ -30,6 +30,12 @@ const STYLE = {
   plain: { font: 'italic 500 12px', color: '#cfdcae', spacing: 1.5, order: 6 },
   river: { font: 'italic 500 12px', color: '#9fd0f5', order: 7 },
   peak: { font: '500 12px', color: '#f3dcc0', order: 8 },
+  // Mars
+  region: { font: 'italic 600 14px', color: '#ffe1c4', spacing: 3, upper: true, order: 0 },
+  canyon: { font: 'italic 600 12.5px', color: '#ffc08f', spacing: 1.5, order: 2 },
+  mons: { font: '600 12.5px', color: '#fff0de', order: 3 },
+  feature: { font: 'italic 500 12px', color: '#e8c7a8', spacing: 1, order: 5 },
+  crater: { font: '500 12px', color: '#f5e6d6', order: 6 },
 };
 
 export function createLabels({ camera, atlas, fontFamily }) {
@@ -44,7 +50,8 @@ export function createLabels({ camera, atlas, fontFamily }) {
   for (const c of atlas.cities) items.push({ kind: c.capital ? 'capital' : 'city', text: c.name, rank: c.rank, lon: c.lon, lat: c.lat, dot: true });
   for (const p of atlas.places) {
     const it = { kind: p.kind, text: p.name, rank: p.rank, lon: p.lon, lat: p.lat };
-    if (p.kind === 'peak') { it.text = `▲ ${p.name}  ${p.elev.toLocaleString('en-US')} m`; }
+    if (p.kind === 'peak' || (p.kind === 'mons' && p.elev)) { it.text = `▲ ${p.name}  ${p.elev.toLocaleString('en-US')} m`; }
+    if (p.kind === 'crater') it.dot = true;
     if (p.kind === 'river') { it.dir = p.dir; }
     items.push(it);
   }
