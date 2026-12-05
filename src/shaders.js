@@ -57,6 +57,7 @@ export const GLOBE_FRAG = /* glsl */ `
   uniform sampler2D uPalElevStep;
   uniform sampler2D uPalTemp;
   uniform sampler2D uOverlay;
+  uniform sampler2D uPolit;        // political map colours, alpha = belongs to a country
   uniform sampler2D uWater;
   uniform float uRivers;
   uniform int uMode;
@@ -178,6 +179,16 @@ export const GLOBE_FRAG = /* glsl */ `
       land = mix(land, ov.rgb * (0.75 + 0.35 * diffLand), ov.a);
       col = mix(land, sea, water);
       isWaterSurface = water;
+    } else if (uMode == 4) {
+      // Map: a political map, countries in soft colours over gentle relief, seas in light blues.
+      vec4 pc = texture(uPolit, uv);
+      vec3 base = mix(srgb(vec3(0.86, 0.83, 0.76)), srgb(pc.rgb), pc.a);
+      vec3 land = base * (0.58 + 0.5 * diffLand) * (1.0 + 0.14 * cavity);
+      float wet = max(ocean, lake);
+      float depth = max(-h, 0.0);
+      vec3 sea = mix(srgb(vec3(0.62, 0.78, 0.89)), srgb(vec3(0.20, 0.38, 0.62)), smoothstep(0.0, 5500.0, depth)) * (0.72 + 0.32 * diffFlat);
+      col = mix(land, sea, wet);
+      isWaterSurface = wet * 0.4;
     } else {
       // Temperature, with a lighter touch of relief on land.
       float t = texture(uTemp, uv).r;
@@ -194,8 +205,8 @@ export const GLOBE_FRAG = /* glsl */ `
     if (dw > 0.0) wt = mix(wt, texture(uDetailWater, detailQ(uv)).rg, dw);
     float onLand = (1.0 - water) * (1.0 - ocean) * uRivers;
     if (uMode != 2 && onLand > 0.0) {
-      vec3 riverCol = uMode == 1 ? srgb(vec3(0.16, 0.38, 0.62)) : uMode == 3 ? srgb(vec3(0.12, 0.26, 0.40)) : srgb(vec3(0.26, 0.52, 0.70));
-      vec3 lakeCol = uMode == 1 ? srgb(vec3(0.20, 0.45, 0.68)) : uMode == 3 ? srgb(vec3(0.07, 0.13, 0.19)) : srgb(vec3(0.20, 0.45, 0.60));
+      vec3 riverCol = uMode == 1 ? srgb(vec3(0.16, 0.38, 0.62)) : uMode == 3 ? srgb(vec3(0.12, 0.26, 0.40)) : uMode == 4 ? srgb(vec3(0.30, 0.56, 0.80)) : srgb(vec3(0.26, 0.52, 0.70));
+      vec3 lakeCol = uMode == 1 ? srgb(vec3(0.20, 0.45, 0.68)) : uMode == 3 ? srgb(vec3(0.07, 0.13, 0.19)) : uMode == 4 ? srgb(vec3(0.52, 0.72, 0.88)) : srgb(vec3(0.20, 0.45, 0.60));
       lakeCol *= 0.6 + 0.45 * diffFlat;
       riverCol *= 0.65 + 0.4 * diffFlat;
       col = mix(col, riverCol, clamp(wt.r * 1.25, 0.0, 1.0) * onLand * 0.9);

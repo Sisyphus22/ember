@@ -37,6 +37,7 @@
       <button role="tab" data-mode="1" aria-selected="false">Elevation</button>
       <button role="tab" data-mode="2" aria-selected="false">Temperature</button>
       <button role="tab" data-mode="3" aria-selected="false">History</button>
+      <button role="tab" data-mode="4" aria-selected="false">Map</button>
     </nav>
 
     <section class="mode-body" data-for="0">
@@ -92,6 +93,20 @@
       <dl class="stats" id="hist-stats"></dl>
       <p class="fineprint">The timeline is stretched so recent times get more room. Species ranges and the arrows of their journeys are a simplified picture drawn from where fossils and tools have been found and how old they are; population from 10,000 BC on comes from the HYDE 3.2.1 reconstruction.</p>
     </section>
+    <section class="mode-body" data-for="4" hidden>
+      <p class="hint">A political map of the world with the names of countries, cities, seas, mountains, deserts and rivers. Zoom in for more names.</p>
+      <p class="map-tip"><strong>Click any country</strong> to open its page: a map of its land and cities, how high it lies, what a rising sea would do to it, its climate and its neighbours. From there you can compare it with another country.</p>
+      <ul class="map-key">
+        <li><span class="k-cap"></span>Capital city</li>
+        <li><span class="k-city"></span>City</li>
+        <li><span class="k-txt sea">Sea</span>Oceans and seas</li>
+        <li><span class="k-txt range">RANGE</span>Mountains</li>
+        <li><span class="k-txt desert">DESERT</span>Deserts</li>
+        <li><span class="k-txt river">River</span>Rivers</li>
+        <li><span class="k-txt peak">▲</span>Peaks</li>
+      </ul>
+      <p class="fineprint">Names, borders, capitals and flags as of today. Borders and names follow Natural Earth, which shows some disputed areas as they are held in practice.</p>
+    </section>
   </aside>
 
   <div class="markers" id="markers"></div>
@@ -120,6 +135,7 @@
     </label>
     <label class="dock-item toggle"><input type="checkbox" id="show-borders" checked> Borders</label>
     <label class="dock-item toggle"><input type="checkbox" id="show-rivers" checked> Rivers</label>
+    <label class="dock-item toggle"><input type="checkbox" id="show-names"> Names</label>
     <label class="dock-item toggle"><input type="checkbox" id="auto-spin"> Spin</label>
     <button class="ghost-btn" id="reset-view" type="button">Reset view</button>
   </footer>
@@ -137,7 +153,8 @@
       <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank">ETOPO 2022 Global Relief Model</a>: land height and sea-floor depth, read every 10 arc-minutes for the calculations and every 4 arc-minutes for drawing the globe. When you zoom in, finer tiles (down to 15 arc-seconds) are downloaded from NOAA's ERDDAP server for the area in view and kept on this computer. NOAA National Centers for Environmental Information (2022), doi:10.25921/fd45-gt74. Public domain.</li>
       <li><a href="https://psl.noaa.gov/data/gridded/data.ghcncams.html" target="_blank">GHCN_CAMS gridded 2 m temperature</a>: monthly averages over land for 1991–2020, at 0.5°. Fan &amp; van den Dool (2008), NOAA PSL. Public domain.</li>
       <li><a href="https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html" target="_blank">NCEP/NCAR Reanalysis 1</a>: monthly long-term mean air temperature over the sea and where there are no land stations, adjusted for height at 6.5 °C per km. Kalnay et al. (1996), NOAA PSL. Public domain.</li>
-      <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names (1:50m), and rivers and lakes (1:10m). Public domain.</li>
+      <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names, cities and capitals, seas, mountain ranges, deserts and peaks (1:50m and 1:10m), and rivers and lakes (1:10m). Public domain.</li>
+        <li><a href="https://github.com/lipis/flag-icons" target="_blank">flag-icons</a> by Panayiotis Lipiridis: country flags. MIT licence.</li>
       <li><a href="https://doi.org/10.17026/dans-25g-gez3" target="_blank">HYDE 3.2.1</a>: population counts from 10,000 BC to 2017, read at 0.25°. Klein Goldewijk, Beusen, Doelman &amp; Stehfest (2017), Utrecht University / PBL, via DANS. CC0.</li>
       <li><a href="https://www.ncei.noaa.gov/access/paleo-search/study/19982" target="_blank">Global sea level over the last 800,000 years</a>: the long principal-component stack of Spratt &amp; Lisiecki (2016), NOAA World Data Service for Paleoclimatology. Public domain. Further back in time, and over the last 12,000 years, the sea follows a simple model.</li>
       <li>Human species ranges, migration routes, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>

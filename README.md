@@ -10,10 +10,12 @@
 - **Elevation:** land and sea floor in eleven height bands, each with its share of the Earth's surface. Smooth colours are an option.
 - **Temperature:** average air temperature for each month (1991–2020), with a play button that runs through the year, plus the hottest and coldest land and the share of land below freezing or above 30 °C.
 - **History:** one timeline from 2 million years ago to 2017. Before 10,000 BC it shows where each human species lived (*Homo erectus*, Neanderthals, Denisovans, *Homo sapiens* and others), with coastlines and ice sheets following the sea level of the time. From 10,000 BC it shows how many people lived where, from the HYDE 3.2.1 reconstruction, with world and country totals. Animated arrows trace the great journeys as they happen: *Homo erectus* out of Africa to Java and China, our own species along the coast to India, on to Australia, Europe, Siberia and across Beringia into the Americas, then farmers into Europe, the Bantu expansion and the Pacific voyagers. Each region only lights up once people arrive. More than 90 markers open notes on milestones and the cities where they happened, from the first stone tools at Olduvai through Babylon, Athens, Timbuktu and Beijing to the fall of the Berlin Wall; press play to watch it unfold at ½×, 1×, 2× or 4× speed.
+- **Map:** a political map of the world with every country's name and flag, capitals and cities, and the names of oceans, seas, mountain ranges, deserts, plains, rivers and peaks; more names appear as you zoom in. The **Names** switch adds the same names to every other mode.
+- **Country pages:** click a country in Map mode to open its own page: a shaded elevation map of the country alone with its cities, rivers and lakes and a legend of how much land lies in each band of height, plus its capital, people, area, highest and lowest land, what a sea 1, 7, 66 or 200 m higher would flood (and how many people live there), its cities' heights, its monthly temperatures and its neighbours. **Compare** puts two countries side by side on the same height scale with a table of their figures.
 - **Terrain you can see:** the globe is drawn from elevation every 4 arc-minutes (about 7 km), and mountains really rise off the surface (30× by default, up to 100×). Ridges and valleys are shaded, and the major rivers and lakes are drawn on top; both can be switched off.
 - **Zoom right in:** close to the ground, Ember loads finer elevation for the area in view (1′, 30″ or down to 15″, about 450 m) from NOAA's ETOPO 2022 server, with sharp coastlines and thinner rivers to match. Each area downloads once and is kept in `%APPDATA%\Ember\tiles`; offline, the built-in 4′ terrain is used.
 - **Hover anywhere** for the country, coordinates, height or depth, temperature, and the water depth at the chosen sea level.
-- **Fly to any country** from the search box (press `/`). Adjust relief exaggeration, borders and auto-spin; keys `1`–`4` switch modes.
+- **Fly to any country** from the search box (press `/`). Adjust relief exaggeration, borders and auto-spin; keys `1`–`5` switch modes.
 
 | Flooding at +66 m | Elevation | July temperature |
 |---|---|---|
@@ -22,6 +24,10 @@
 | Himalaya and Tibet at 30× relief | Nile and Red Sea | Tasmania close up |
 |---|---|---|
 | ![](docs/mountains.png) | ![](docs/rivers.png) | ![](docs/closeup-tasmania.png) |
+
+| Political map | Egypt’s country page | Serbia and Romania compared |
+|---|---|---|
+| ![](docs/map.png) | ![](docs/country-egypt.png) | ![](docs/country-compare.png) |
 
 | Out of Africa, 74,000 years ago | Human species, 48,000 years ago | Timbuktu, AD 1324 |
 |---|---|---|
@@ -48,6 +54,8 @@ Requires Node.js 20 or later.
 - `scripts/build-data.mjs` downloads the source datasets and converts them into small binary grids in `app/data/`: elevation at 10 arc-minutes (2160 × 1080), monthly temperature at 0.5°, Natural Earth borders, and a 0.25° country lookup grid.
 - `scripts/build-history.py` reads the HYDE 3.2.1 population grids for 36 time steps straight out of the 5.3 GB archive at DANS with HTTP range requests, sums them to 0.25° and stores people per km² on a log scale (`app/data/population.bin.gz`), with world and country totals. It needs Python with `numpy` and `inflate64`.
 - `scripts/build-terrain.mjs` (`npm run terrain`) builds the detailed layers used only for drawing: ETOPO 2022 every 4 arc-minutes (`app/data/relief.bin.gz`) and the Natural Earth 1:10m rivers and lakes (`app/data/water.bin.gz`), which the app draws into a texture when it starts.
+- `scripts/build-atlas.mjs` (`npm run atlas`) gathers the names for Map mode from Natural Earth (countries with label points and political-map colours, populated places, marine and physical regions, peaks and river names) into `app/data/atlas.json`, and copies the country flags from `flag-icons`.
+- `src/labels.js` places the names on a canvas over the globe, by rank for the current zoom and without overlaps. `src/countryPage.js` draws the country pages, using the same detail tiles as zooming in.
 - `src/detail.js` picks a detail level from the camera height, lays a 3 × 3 mosaic of 480 × 480 tiles over the view and blends it into the shader. `main.js` fetches the tiles from ERDDAP in binary (`.dods`) form and caches them on disk.
 - `src/main.js` (bundled with esbuild into `app/renderer.js`) renders the globe with Three.js. A custom shader displaces the sphere by elevation, shades the relief from the height field, and colours it by mode. Shorelines are drawn from the interpolated height, so they follow contours rather than data cells.
 - The sea-level model fills outward from the world ocean across every cell at or below the chosen level. Large lakes (Caspian, Great Lakes, Baikal, Dead Sea) keep their water but don't spread the sea. Dry depressions (Qattara, Lake Eyre, Turpan, Afar, Death Valley) stay land.
@@ -60,7 +68,8 @@ Requires Node.js 20 or later.
 | [ETOPO 2022 Global Relief Model](https://www.ncei.noaa.gov/products/etopo-global-relief-model), NOAA NCEI, doi:10.25921/fd45-gt74 | Land height and sea-floor depth (10′ for calculations, 4′ for drawing) | Public domain |
 | [GHCN_CAMS gridded 2 m temperature](https://psl.noaa.gov/data/gridded/data.ghcncams.html), NOAA PSL (Fan & van den Dool 2008) | Monthly land temperature 1991–2020 | Public domain |
 | [NCEP/NCAR Reanalysis 1](https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html), NOAA PSL (Kalnay et al. 1996) | Temperature over the sea, gaps on land, and replacing implausible values | Public domain |
-| [Natural Earth](https://www.naturalearthdata.com/) 1:50m and 1:10m | Country borders and names; rivers and lakes | Public domain |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:50m and 1:10m | Country borders and names, cities, seas, mountain ranges, deserts, peaks, rivers and lakes | Public domain |
+| [flag-icons](https://github.com/lipis/flag-icons) | Country flags | MIT |
 | [HYDE 3.2.1](https://doi.org/10.17026/dans-25g-gez3), Klein Goldewijk et al. (2017), Utrecht University / PBL, via DANS | Population from 10,000 BC to 2017 | CC0 |
 | [Spratt & Lisiecki (2016)](https://www.ncei.noaa.gov/access/paleo-search/study/19982) sea-level stack, NOAA WDS Paleoclimatology | Sea level over the last 800,000 years | Public domain |
 

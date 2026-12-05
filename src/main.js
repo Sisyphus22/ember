@@ -6,6 +6,8 @@ import { buildPaletteTexture, ELEV_BANDS, TEMP_STOPS, hexToRgb } from './palette
 import { setSeaStack } from './history.js';
 import { createHistoryMode } from './historyMode.js';
 import { createDetail } from './detail.js';
+import { createLabels } from './labels.js';
+import { createCountryPage } from './countryPage.js';
 
 const EW = 2160, EH = 1080;   // elevation grid
 const TW = 720, TH = 360;     // temperature grid
@@ -30,7 +32,7 @@ async function loadGz(name) {
   return new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 
-const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, reliefBytes, waterBytes, landBorders] = await Promise.all([
+const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, reliefBytes, waterBytes, landBorders, atlas, mapColor] = await Promise.all([
   loadBin('elevation.bin', Int16Array),
   loadBin('temperature.bin', Int16Array),
   loadBin('borders.bin', Float32Array),
@@ -42,6 +44,8 @@ const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, 
   loadGz('relief.bin.gz'),
   loadGz('water.bin.gz'),
   loadBin('landborders.bin', Float32Array),
+  fetch('data/atlas.json').then((r) => r.json()),
+  loadBin('mapcolor.bin', Uint8Array),
 ]);
 // Detailed terrain (4'): only for drawing; the 10' grid above drives sea level and statistics.
 const RW = 5400, RH = 2700;
@@ -224,6 +228,24 @@ function buildWaterTexture() {
 }
 const waterTex = buildWaterTexture();
 
+// Political map: a soft colour for each country, from Natural Earth's seven-colour scheme, so
+// neighbours never share a colour. Alpha marks land that belongs to a country.
+function buildPoliticalTexture() {
+  const PAL = ['#f2d27e', '#bfe0a0', '#f3b49c', '#cdb8e6', '#f6c2d8', '#e6cfa6', '#a9dccb'].map(hexToRgb);
+  const px = new Uint8Array(CW * CH * 4);
+  for (let i = 0; i < CW * CH; i++) {
+    const k = mapColor[i];
+    if (!k) continue;
+    const [r, g, b] = PAL[(k - 1) % PAL.length];
+    px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b; px[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(px, CW, CH, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.wrapS = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+
 // Temperature for the current (possibly fractional) month, °C.
 const tempF = new Float32Array(TW * TH);
 const tempTex = new THREE.DataTexture(tempF, TW, TH, THREE.RedFormat, THREE.FloatType);
@@ -234,6 +256,7 @@ const uniforms = {
   uElev: { value: elevTex },
   uMask: { value: maskTex },
   uOverlay: { value: null },
+  uPolit: { value: buildPoliticalTexture() },
   uWater: { value: waterTex },
   uRivers: { value: 1 },
   uTemp: { value: tempTex },
@@ -477,6 +500,11 @@ function setMode(m) {
   for (const s of document.querySelectorAll('.mode-body')) s.hidden = +s.dataset.for !== m;
   $('ro-sea-row').hidden = m !== 0 && m !== 3;
   $('event-card').hidden = true;
+  labels.enabled = namesByMode[m];
+  $('show-names').checked = namesByMode[m];
+  borderLines.material.opacity = m === 4 ? 0.75 : 0.32;
+  borderLines.material.color.set(m === 4 ? 0x5b4636 : 0xfff1e2);
+  if (m !== 4) countryPage.close();
   if (m === 3) history.enter();
   else if (uniforms.uSea.value !== seaLevel) applyWater(seaLevel);
   updateBorders();
@@ -673,7 +701,7 @@ window.addEventListener('resize', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-  if (['1', '2', '3', '4'].includes(e.key)) setMode(+e.key - 1);
+  if (['1', '2', '3', '4', '5'].includes(e.key)) setMode(+e.key - 1);
   if (e.key === '/' ) { e.preventDefault(); searchEl.focus(); }
 });
 
@@ -692,6 +720,7 @@ function frame(now) {
     reliefTimer = setTimeout(updateBorders, 60);
   }
   detail.tick(now);
+  labels.tick();
   if (playing) {
     const dt = (now - lastPlay) / 1000; lastPlay = now;
     setMonth(month + dt * 1.2);
@@ -712,6 +741,43 @@ const history = createHistoryMode({
 
 const detail = createDetail({ renderer, relief, RW, RH, waterLines, uniforms, camera });
 
+// ------------------------------------------------------------------ names and the country page
+const labels = createLabels({ camera, atlas, fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' });
+const namesByMode = [false, false, false, false, true]; // Map mode shows names from the start
+$('show-names').addEventListener('change', (e) => { namesByMode[mode] = e.target.checked; labels.enabled = e.target.checked; });
+const countryPage = createCountryPage({
+  atlas, countryById, cgrid, CW, CH, relief, RW, RH, EW, EH, elev, todayOcean, countryOfCell, rowArea,
+  floodLevel: (level, out) => {
+    floodFrom((i) => seaSource[i] === 1, (j) => elev[j] <= level, out);
+    for (let i = 0; i < EW * EH; i++) out[i] |= lakes[i];
+  },
+  tempRaw, TW, TH, population, popMeta, waterLines, borders, flyTo, fmt, fmtArea,
+});
+
+// In Map mode, hovering outlines a country and clicking opens its page.
+function countryAtPointer(x, y) {
+  pointer.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.ray.intersectSphere(unitSphere, tmpV);
+  if (!hit) return null;
+  const lat = Math.asin(hit.y) / D2R, lon = Math.atan2(hit.x, hit.z) / D2R;
+  const gx = Math.min(CW - 1, Math.floor(((lon + 180) / 360) * CW)), gy = Math.min(CH - 1, Math.floor(((90 - lat) / 180) * CH));
+  return countryById.get(cgrid[gy * CW + gx]) ?? null;
+}
+let downAt = null;
+canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (mode !== 4 || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
+  const c = countryAtPointer(e.clientX, e.clientY);
+  if (c) countryPage.open(c.id);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (mode !== 4 || e.buttons) return;
+  const c = countryAtPointer(e.clientX, e.clientY);
+  canvas.style.cursor = c ? 'pointer' : '';
+  if (c && c !== highlighted) setHighlight(c);
+});
+
 // ------------------------------------------------------------------ start
 buildElevationLegend();
 buildTempRamp();
@@ -723,4 +789,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => $('loading').classList.add('done'));
 
 // Handle for scripted screenshots during development (see EMBER_SNAPSHOT in main.js).
-window.emberDebug = { flyTo, camera, controls, uniforms };
+window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries };
