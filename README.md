@@ -13,6 +13,7 @@
 - **Map:** a political map of the world with every country's name and flag, capitals and cities, and the names of oceans, seas, mountain ranges, deserts, plains, rivers and peaks; more names appear as you zoom in. The **Names** switch adds the same names to every other mode.
 - **Country pages:** click a country in Map mode to open its own page: a shaded elevation map of the country alone with its cities, rivers and lakes and a legend of how much land lies in each band of height, plus its capital, people, area, highest and lowest land, what a sea 1, 7, 66 or 200 m higher would flood (and how many people live there), its cities' heights, its monthly temperatures and its neighbours. **Compare** puts two countries side by side on the same height scale with a table of their figures.
 - **Animals:** 31 migrating species, including storks, cranes, swallows, Arctic terns, godwits, monarch butterflies, caribou, wildebeest, zebras, saiga, pronghorn, humpback, gray and blue whales, elephant seals and bats. Each moves as a glowing swarm along its yearly route, and you can play the year from January to December at ½× to 4×. Pick an animal, or click its swarm, to see its route and stops, where it is on that date and how far it travels in a year.
+- **Crime (Crimes of History):** 59 serial-killer cases from 1828 to today, on a film-noir globe: Australia (Snowtown, Milat, the Birnies, Eric Edgar Cooke, Claremont and 19th-century poisoners and baby farmers), Britain, Europe, the Americas, Russia, Ukraine, Japan, India, South Korea, China, Pakistan, Indonesia, Egypt and South Africa. Each pin is coloured by what gave the killer away (a survivor, a witness, routine police work, their own mistake, forensic science, a confession, or never caught). Each case file covers the victims, what they did, their childhood, how they were caught, how they saw themselves, how it ended and what it taught, with links to newspapers of the time in free public archives (Trove, Chronicling America).
 - **Mars:** switch planets in the top bar (or press `M`). Mars is drawn from NASA's laser altimeter (MOLA) with its polar ice and about 1,900 official names, mountains with their summit heights. Its panel has five tabs:
   - **Explore:** the solar system's biggest volcano, longest canyon and deepest basin, the possible lake under the south polar ice, the "Face on Mars" and more.
   - **Missions:** every lander and rover that has worked there, from Mars 3 to Perseverance and Zhurong.
@@ -24,7 +25,7 @@
 - **Terrain you can see:** the globe is drawn from elevation every 4 arc-minutes (about 7 km), and mountains really rise off the surface (30× by default, up to 100×). Ridges and valleys are shaded, and the major rivers and lakes are drawn on top; both can be switched off.
 - **Zoom right in:** close to the ground, Ember loads finer elevation for the area in view (1′, 30″ or down to 15″, about 450 m) from NOAA's ETOPO 2022 server, with sharp coastlines and thinner rivers to match. Each area downloads once and is kept in `%APPDATA%\Ember\tiles`; offline, the built-in 4′ terrain is used.
 - **Hover anywhere** for the country, coordinates, height or depth, temperature, and the water depth at the chosen sea level.
-- **Fly to any country** from the search box (press `/`). Adjust relief exaggeration, borders and auto-spin; keys `1`–`6` switch modes.
+- **Fly to any country** from the search box (press `/`). Adjust relief exaggeration, borders and auto-spin; keys `1`–`7` switch modes.
 
 | Flooding at +66 m | Elevation | July temperature |
 |---|---|---|
@@ -41,6 +42,10 @@
 | Mars | An ocean at the Deuteronilus shoreline | Where people might live |
 |---|---|---|
 | ![](docs/mars.png) | ![](docs/mars-ocean.png) | ![](docs/mars-settle.png) |
+
+| Crimes of History: Australia | Eric Edgar Cooke's case file |
+|---|---|
+| ![](docs/crime.png) | ![](docs/crime-case.png) |
 
 | All migrants in mid-March | White storks on their way north |
 |---|---|
@@ -75,6 +80,7 @@ Requires Node.js 20 or later.
 - `src/labels.js` places the names on a canvas over the globe, by rank for the current zoom and without overlaps. `src/countryPage.js` draws the country pages, using the same detail tiles as zooming in.
 - `scripts/build-mars.mjs` (`npm run mars`) turns MOLA's 16 px/degree heights into Mars's terrain grids and the IAU names into labels; `src/mars.js` draws the Mars globe with its own shader, and `src/marsData.js` holds the places, missions and settlement sites.
 - `src/animals.js` holds each species' yearly route as dated keyframes; `src/animalsMode.js` moves a few hundred particles per species along them, each with its own offset in place and time, and draws them on a canvas over the globe.
+- `src/crimeData.js` holds the case files and `src/crimeMode.js` draws the pins (fanning out pins that share a city), the filters, the list and the case card.
 - `src/detail.js` picks a detail level from the camera height, lays a 3 × 3 mosaic of 480 × 480 tiles over the view and blends it into the shader. `main.js` fetches the tiles from ERDDAP in binary (`.dods`) form and caches them on disk.
 - `src/main.js` (bundled with esbuild into `app/renderer.js`) renders the globe with Three.js. A custom shader displaces the sphere by elevation, shades the relief from the height field, and colours it by mode. Shorelines are drawn from the interpolated height, so they follow contours rather than data cells.
 - The sea-level model fills outward from the world ocean across every cell at or below the chosen level. Large lakes (Caspian, Great Lakes, Baikal, Dead Sea) keep their water but don't spread the sea. Dry depressions (Qattara, Lake Eyre, Turpan, Afar, Death Valley) stay land.

@@ -9,6 +9,7 @@ import { createDetail } from './detail.js';
 import { createLabels } from './labels.js';
 import { createCountryPage } from './countryPage.js';
 import { createAnimalsMode } from './animalsMode.js';
+import { createCrimeMode } from './crimeMode.js';
 import { createMars } from './mars.js';
 
 const EW = 2160, EH = 1080;   // elevation grid
@@ -284,7 +285,7 @@ scene.add(globe);
 const atmosphere = new THREE.Mesh(
   new THREE.SphereGeometry(1.075, 96, 48),
   new THREE.ShaderMaterial({
-    vertexShader: ATMOS_VERT, fragmentShader: ATMOS_FRAG,
+    vertexShader: ATMOS_VERT, fragmentShader: ATMOS_FRAG, uniforms: { uNoir: { value: 0 } },
     side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   }),
 );
@@ -508,6 +509,8 @@ function setMode(m) {
   borderLines.material.color.set(m === 4 ? 0x5b4636 : 0xfff1e2);
   if (m !== 4) countryPage.close();
   if (m === 5) animals.enter(); else animals.leave();
+  if (m === 6) crime.enter(); else crime.leave();
+  atmosphere.material.uniforms.uNoir.value = m === 6 ? 1 : 0;
   if (m === 3) history.enter();
   else if (uniforms.uSea.value !== seaLevel) applyWater(seaLevel);
   updateBorders();
@@ -715,7 +718,7 @@ window.addEventListener('resize', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-  if (['1', '2', '3', '4', '5', '6'].includes(e.key)) { if (planet === 'mars') setPlanet('earth'); setMode(+e.key - 1); }
+  if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) { if (planet === 'mars') setPlanet('earth'); setMode(+e.key - 1); }
   if (e.key === 'm' || e.key === 'M') setPlanet(planet === 'mars' ? 'earth' : 'mars');
   if (e.key === '/' ) { e.preventDefault(); searchEl.focus(); }
 });
@@ -739,6 +742,7 @@ function frame(now) {
   if (planet === 'mars') mars.tick(userExag, uniforms.uLight.value);
   else { detail.tick(now); labels.tick(); }
   animals.tick(now);
+  crime.tick();
   if (playing) {
     const dt = (now - lastPlay) / 1000; lastPlay = now;
     setMonth(month + dt * 1.2);
@@ -759,7 +763,7 @@ const detail = createDetail({ renderer, relief, RW, RH, waterLines, uniforms, ca
 
 // ------------------------------------------------------------------ names and the country page
 const labels = createLabels({ camera, atlas, fontFamily: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' });
-const namesByMode = [false, false, false, false, true, false]; // Map mode shows names from the start
+const namesByMode = [false, false, false, false, true, false, false]; // Map mode shows names from the start
 $('show-names').addEventListener('change', (e) => {
   if (planet === 'mars') { mars.names = e.target.checked; return; }
   namesByMode[mode] = e.target.checked; labels.enabled = e.target.checked;
@@ -774,6 +778,7 @@ const countryPage = createCountryPage({
 });
 
 const animals = createAnimalsMode({ camera, canvas, flyTo, fmt, paintRange });
+const crime = createCrimeMode({ camera, flyTo });
 
 // ------------------------------------------------------------------ Mars
 let planet = 'earth';
@@ -790,6 +795,8 @@ async function setPlanet(p) {
   if (onMars) {
     countryPage.close();
     animals.leave();
+    crime.leave();
+    atmosphere.material.uniforms.uNoir.value = 0;
     labels.enabled = false; labels.tick();
     $('event-card').hidden = true;
     globe.visible = atmosphere.visible = borderLines.visible = highlightLines.visible = false;
@@ -846,4 +853,4 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => $('loading').classList.add('done'));
 
 // Handle for scripted screenshots during development (see EMBER_SNAPSHOT in main.js).
-window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries, animals, setMode, setPlanet, mars };
+window.emberDebug = { flyTo, camera, controls, uniforms, countryPage, countries, animals, crime, setMode, setPlanet, mars };

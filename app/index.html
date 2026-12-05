@@ -44,6 +44,7 @@
       <button role="tab" data-mode="3" aria-selected="false">History</button>
       <button role="tab" data-mode="4" aria-selected="false">Map</button>
       <button role="tab" data-mode="5" aria-selected="false">Animals</button>
+      <button role="tab" data-mode="6" aria-selected="false" class="crime-tab">Crime</button>
     </nav>
 
     <section class="mode-body" data-for="0">
@@ -133,6 +134,20 @@
       <div id="an-groups"></div>
       <p class="fineprint">Each dot stands for part of a population, not one animal. Routes and timings are a simplified summary of tracking studies; real animals vary from year to year. Click a group's name to hide or show it.</p>
     </section>
+    <section class="mode-body crime-body" data-for="6" hidden>
+      <div class="crime-title">
+        <p class="crime-kicker">Case files</p>
+        <h2>Crimes of History</h2>
+        <p>How the world's serial killers were caught, from 1828 to today</p>
+      </div>
+      <p class="hint">Almost every one of them believed they would never be caught. Pick a case to open its file, or click a pin on the globe.</p>
+      <div class="cr-regions" id="cr-regions" role="group" aria-label="Region"></div>
+      <p class="legend-title">What gave them away</p>
+      <div class="cr-how" id="cr-how" role="group" aria-label="How they were caught"></div>
+      <p class="legend-title cr-count-row"><span>The cases</span><span id="cr-count"></span></p>
+      <div class="cr-list" id="cr-list"></div>
+      <p class="fineprint">People convicted in court of killing several people at separate times, and a few famous cases never solved. Victim numbers are those proven in court unless stated. The files leave out how the victims died; they are remembered here by what happened, not as a story. Newspaper links open free public archives.</p>
+    </section>
     <section class="mars-body" id="mars-body" hidden>
       <div class="mars-title"><span class="mars-dot"></span><div><h2>Mars</h2><p>The red planet, from NASA's laser altimeter</p></div></div>
       <nav class="modes mars-tabs" id="mars-tabs" role="tablist" aria-label="Mars">
@@ -191,6 +206,16 @@
     <p id="animal-text"></p>
     <p class="an-now" id="animal-now"></p>
     <p class="an-km" id="animal-km"></p>
+  </article>
+
+  <div class="crime-markers" id="crime-markers" hidden></div>
+  <div class="noir-vignette" aria-hidden="true"></div>
+  <article class="event-card crime-card" id="crime-card" hidden>
+    <button class="close" id="crime-close" type="button" aria-label="Close">×</button>
+    <p class="event-when" id="cr-when"></p>
+    <h3 id="cr-name"></h3>
+    <p class="event-where" id="cr-aka"></p>
+    <div id="cr-body"></div>
   </article>
 
   <div class="mars-markers" id="mars-markers"></div>

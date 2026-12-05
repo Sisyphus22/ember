@@ -197,6 +197,15 @@ export const GLOBE_FRAG = /* glsl */ `
       vec3 sea = mix(srgb(vec3(0.06, 0.11, 0.21)), srgb(vec3(0.02, 0.04, 0.10)), smoothstep(0.0, 4500.0, depth)) * (0.6 + 0.45 * diffFlat);
       col = mix(land, sea, wet);
       isWaterSurface = wet * 0.35;
+    } else if (uMode == 6) {
+      // Crime: film noir. A black-and-silver Earth, land like wet pavement under a street lamp.
+      float g = 0.055 + 0.05 * smoothstep(0.0, 3500.0, h);
+      vec3 land = vec3(g) * shadeLand * 1.35;
+      float wet = max(ocean, lake);
+      float depth = max(-h, 0.0);
+      vec3 sea = mix(vec3(0.016), vec3(0.006), smoothstep(0.0, 4500.0, depth)) * (0.6 + 0.45 * diffFlat);
+      col = mix(land, sea, wet);
+      isWaterSurface = wet * 0.55;
     } else {
       // Temperature, with a lighter touch of relief on land.
       float t = texture(uTemp, uv).r;
@@ -213,8 +222,8 @@ export const GLOBE_FRAG = /* glsl */ `
     if (dw > 0.0) wt = mix(wt, texture(uDetailWater, detailQ(uv)).rg, dw);
     float onLand = (1.0 - water) * (1.0 - ocean) * uRivers;
     if (uMode != 2 && onLand > 0.0) {
-      vec3 riverCol = uMode == 1 ? srgb(vec3(0.16, 0.38, 0.62)) : (uMode == 3 || uMode == 5) ? srgb(vec3(0.12, 0.26, 0.40)) : uMode == 4 ? srgb(vec3(0.30, 0.56, 0.80)) : srgb(vec3(0.26, 0.52, 0.70));
-      vec3 lakeCol = uMode == 1 ? srgb(vec3(0.20, 0.45, 0.68)) : (uMode == 3 || uMode == 5) ? srgb(vec3(0.06, 0.11, 0.21)) : uMode == 4 ? srgb(vec3(0.52, 0.72, 0.88)) : srgb(vec3(0.20, 0.45, 0.60));
+      vec3 riverCol = uMode == 1 ? srgb(vec3(0.16, 0.38, 0.62)) : uMode == 6 ? vec3(0.035) : (uMode == 3 || uMode == 5) ? srgb(vec3(0.12, 0.26, 0.40)) : uMode == 4 ? srgb(vec3(0.30, 0.56, 0.80)) : srgb(vec3(0.26, 0.52, 0.70));
+      vec3 lakeCol = uMode == 1 ? srgb(vec3(0.20, 0.45, 0.68)) : uMode == 6 ? vec3(0.012) : (uMode == 3 || uMode == 5) ? srgb(vec3(0.06, 0.11, 0.21)) : uMode == 4 ? srgb(vec3(0.52, 0.72, 0.88)) : srgb(vec3(0.20, 0.45, 0.60));
       lakeCol *= 0.6 + 0.45 * diffFlat;
       riverCol *= 0.65 + 0.4 * diffFlat;
       col = mix(col, riverCol, clamp(wt.r * 1.25, 0.0, 1.0) * onLand * 0.9);
@@ -224,11 +233,13 @@ export const GLOBE_FRAG = /* glsl */ `
 
     // Glint on open water.
     vec3 H = normalize(L + V);
-    col += isWaterSurface * srgb(vec3(1.0, 0.92, 0.85)) * pow(max(dot(d, H), 0.0), 120.0) * 0.25;
+    // In Crime mode a smaller, cold silver glint, like moonlight on a wet street.
+    bool noir = uMode == 6;
+    col += isWaterSurface * (noir ? vec3(0.78, 0.82, 0.9) : srgb(vec3(1.0, 0.92, 0.85))) * pow(max(dot(d, H), 0.0), noir ? 400.0 : 120.0) * (noir ? 0.16 : 0.25);
 
     // Soft rim towards the limb.
     float rim = 1.0 - max(dot(d, V), 0.0);
-    col = mix(col, col * 0.55 + srgb(vec3(0.30, 0.38, 0.55)) * 0.25, pow(rim, 3.0) * 0.6);
+    col = mix(col, col * 0.55 + (noir ? vec3(0.06) : srgb(vec3(0.30, 0.38, 0.55))) * 0.25, pow(rim, 3.0) * 0.6);
 
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
@@ -249,10 +260,12 @@ export const ATMOS_VERT = /* glsl */ `
 export const ATMOS_FRAG = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
+  uniform float uNoir;
   void main() {
     // Back faces: brightest just outside the globe's edge, fading to nothing at the shell's rim.
-    float i = pow(smoothstep(0.0, 0.37, -dot(vNormal, vView)), 2.2) * 0.85;
-    vec3 c = mix(vec3(0.35, 0.55, 0.95), vec3(1.0, 0.62, 0.38), 0.18);
+    // In Crime mode (uNoir = 1) the glow turns a dim silver.
+    float i = pow(smoothstep(0.0, 0.37, -dot(vNormal, vView)), 2.2) * mix(0.85, 0.45, uNoir);
+    vec3 c = mix(mix(vec3(0.35, 0.55, 0.95), vec3(1.0, 0.62, 0.38), 0.18), vec3(0.8, 0.8, 0.82), uNoir);
     gl_FragColor = vec4(c * i, i);
   }
 `;
