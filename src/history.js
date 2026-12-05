@@ -13,14 +13,14 @@ const LOG_A = Math.log10(HISTORY_START), LOG_B = Math.log10(NOW - 2017);
 export const posToYearsAgo = (p) => 10 ** (LOG_A + (LOG_B - LOG_A) * p);
 export const yearsAgoToPos = (ya) => (LOG_A - Math.log10(Math.max(ya, NOW - 2017))) / (LOG_A - LOG_B);
 
-export function timeLabel(ya) {
+export function timeLabel(ya, exact = false) {
   if (ya >= 1_000_000) return `${(ya / 1e6).toFixed(2).replace(/\.?0+$/, '')} million years ago`;
   if (ya >= 12_000) {
     const r = ya >= 100_000 ? 1000 : ya >= 20_000 ? 500 : 100;
     return `${(Math.round(ya / r) * r).toLocaleString('en-US')} years ago`;
   }
   const year = Math.round(NOW - ya);
-  const r = year < -1000 ? 100 : year < 1000 ? 10 : 1;
+  const r = exact ? 1 : year < -1000 ? 100 : year < 1000 ? 10 : 1;
   const y = Math.round(year / r) * r;
   return y <= 0 ? `${Math.abs(y - 1).toLocaleString('en-US')} BC` : `AD ${y}`;
 }
@@ -176,7 +176,7 @@ export const SPECIES = [
 ];
 
 // --------------------------------------------------------------- events
-// `ya` = years ago; `year` = calendar year (negative = BC). One of the two is given.
+// `ya` = years ago; `year` = calendar year (-500 = 500 BC). One of the two is given.
 export const EVENTS = [
   { ya: 2_000_000, lon: 35.35, lat: -2.99, title: 'Homo habilis at Olduvai', text: 'Stone flakes and bones from Olduvai Gorge in Tanzania show early humans butchering animals with simple tools.' },
   { ya: 1_800_000, lon: 44.34, lat: 41.34, title: 'Out of Africa, the first time', text: 'Skulls at Dmanisi in Georgia show humans had left Africa about 1.8 million years ago, much earlier than once thought.' },
@@ -225,12 +225,52 @@ export const EVENTS = [
   { year: 1800, lon: -0.13, lat: 51.5, title: 'One billion people', text: 'World population passed one billion. The industrial revolution was getting under way in Britain.' },
   { year: 1845, lon: -8, lat: 53.3, title: 'The Great Famine in Ireland', text: 'Potato blight caused famine and mass emigration. Ireland’s population has still not recovered to its 1840s level.' },
   { year: 1850, lon: 118.8, lat: 32.06, title: 'Taiping Rebellion', text: 'One of the deadliest wars in history devastated the lower Yangtze region of China.' },
+  { year: -2560, lon: 31.13, lat: 29.98, place: 'Giza, Egypt', title: 'The Great Pyramid', text: 'Built for the pharaoh Khufu, it stayed the tallest building on Earth for almost 4,000 years.' },
+  { year: -1754, lon: 44.42, lat: 32.54, place: 'Babylon, Iraq', title: 'Hammurabi’s laws', text: 'King Hammurabi had nearly 300 laws carved on a stone pillar, one of the oldest written law codes.' },
+  { year: -1600, lon: 25.16, lat: 35.3, place: 'Knossos, Crete', title: 'Minoan palaces', text: 'Europe’s first great palace civilisation traded across the Aegean from its home on Crete.' },
+  { year: -1200, lon: -94.65, lat: 18.1, place: 'San Lorenzo, Mexico', title: 'The Olmec', text: 'Mesoamerica’s first civilisation carved giant stone heads and laid foundations later built on by the Maya and Aztecs.' },
+  { year: -753, lon: 12.49, lat: 41.89, place: 'Rome, Italy', title: 'Rome founded', text: 'By tradition the city was founded this year; it grew from a hilltop village to the centre of an empire.' },
+  { year: -508, lon: 23.73, lat: 37.97, place: 'Athens, Greece', title: 'Democracy in Athens', text: 'Citizens began voting on laws themselves in their assembly, an idea that still shapes governments today.' },
+  { year: -500, lon: 116.4, lat: 35.6, place: 'Qufu, China', title: 'Confucius', text: 'His teachings on duty, family and good government guided Chinese life for over two thousand years.' },
+  { year: -528, lon: 84.99, lat: 24.7, place: 'Bodh Gaya, India', title: 'The Buddha', text: 'Tradition holds that Siddhartha Gautama reached enlightenment here, beginning Buddhism.' },
+  { year: -331, lon: 29.92, lat: 31.2, place: 'Alexandria, Egypt', title: 'Alexandria founded', text: 'Alexander the Great’s new city became home to the ancient world’s greatest library.' },
+  { year: -260, lon: 85.14, lat: 25.6, place: 'Pataliputra, India', title: 'Ashoka’s empire', text: 'After a bloody war the Mauryan emperor Ashoka turned to Buddhism and carved edicts of tolerance across India.' },
+  { year: -130, lon: 108.9, lat: 34.3, place: 'Chang’an, China', title: 'The Silk Road opens', text: 'Han China’s envoys opened routes west; silk, spices, ideas and diseases travelled between Asia and Europe.' },
+  { year: 79, lon: 14.48, lat: 40.75, place: 'Pompeii, Italy', title: 'Vesuvius buries Pompeii', text: 'Ash from the eruption preserved a whole Roman town, giving a snapshot of everyday life.' },
+  { year: 330, lon: 28.98, lat: 41.01, place: 'Constantinople, Turkey', title: 'A new Rome', text: 'Emperor Constantine made Constantinople his capital; it ruled the eastern Roman world for over a thousand years.' },
+  { year: 600, lon: -98.84, lat: 19.69, place: 'Teotihuacan, Mexico', title: 'Teotihuacan', text: 'With perhaps 100,000 people, the city of the Pyramid of the Sun was one of the largest in the world.' },
+  { year: 622, lon: 39.61, lat: 24.47, place: 'Medina, Saudi Arabia', title: 'The rise of Islam', text: 'The Prophet Muhammad moved from Mecca to Medina; within a century Islam stretched from Spain to Central Asia.' },
+  { year: 800, lon: -89.62, lat: 17.22, place: 'Tikal, Guatemala', title: 'Maya cities', text: 'Tikal and other Maya cities reached their peak, with writing, astronomy and towering temples.' },
+  { year: 830, lon: 44.36, lat: 33.31, place: 'Baghdad, Iraq', title: 'House of Wisdom', text: 'Scholars in Baghdad translated and advanced Greek, Persian and Indian science, maths and medicine.' },
+  { year: 1000, lon: -55.53, lat: 51.6, place: 'L’Anse aux Meadows, Canada', title: 'Vikings in America', text: 'Norse sailors built a camp in Newfoundland, nearly 500 years before Columbus.' },
+  { year: 1324, lon: -3.0, lat: 16.77, place: 'Timbuktu, Mali', title: 'Mansa Musa and Timbuktu', text: 'Mali’s ruler made a famous pilgrimage to Mecca; Timbuktu became a great centre of trade and learning.' },
+  { year: 1350, lon: 30.93, lat: -20.27, place: 'Great Zimbabwe', title: 'Great Zimbabwe', text: 'Massive dry-stone walls enclosed a trading city that linked inland gold to the Indian Ocean coast.' },
+  { year: 1420, lon: 116.39, lat: 39.92, place: 'Beijing, China', title: 'The Forbidden City', text: 'The Ming emperors moved to Beijing and built the vast palace complex at its heart.' },
+  { year: 1450, lon: -72.55, lat: -13.16, place: 'Machu Picchu, Peru', title: 'The Inca Empire', text: 'The largest empire in the Americas ran on mountain roads and knotted-cord records called quipu.' },
+  { year: 1455, lon: 8.27, lat: 50.0, place: 'Mainz, Germany', title: 'The printing press', text: 'Gutenberg’s Bible marked the start of printing with movable type in Europe, spreading ideas fast.' },
+  { year: 1492, lon: -74.5, lat: 24.1, place: 'San Salvador, Bahamas', title: 'Columbus crosses the Atlantic', text: 'His landing joined the Old and New Worlds, with vast and often devastating consequences.' },
+  { year: 1503, lon: 11.26, lat: 43.77, place: 'Florence, Italy', title: 'The Renaissance', text: 'Leonardo, Michelangelo and others made Florence the heart of a rebirth in art and learning.' },
+  { year: 1522, lon: -6.0, lat: 37.39, place: 'Seville, Spain', title: 'Around the world', text: 'The survivors of Magellan’s expedition returned, the first to sail all the way around the globe.' },
+  { year: 1632, lon: 78.04, lat: 27.17, place: 'Agra, India', title: 'The Taj Mahal', text: 'Mughal emperor Shah Jahan began this marble tomb for his wife Mumtaz Mahal.' },
+  { year: 1776, lon: -75.15, lat: 39.95, place: 'Philadelphia, USA', title: 'American independence', text: 'Thirteen colonies declared independence from Britain, founding the United States.' },
+  { year: 1788, lon: 151.21, lat: -33.86, place: 'Sydney, Australia', title: 'The First Fleet', text: 'British ships arrived at Sydney Cove, beginning colonisation and great harm to Aboriginal peoples, who had lived there for over 60,000 years.' },
+  { year: 1789, lon: 2.35, lat: 48.86, place: 'Paris, France', title: 'The French Revolution', text: 'The storming of the Bastille began a revolution that spread ideas of liberty and equality.' },
+  { year: 1804, lon: -72.34, lat: 18.54, place: 'Port-au-Prince, Haiti', title: 'Haiti’s independence', text: 'Enslaved people overthrew French rule, creating the first free Black republic.' },
+  { year: 1830, lon: -2.24, lat: 53.48, place: 'Manchester, England', title: 'Railways and factories', text: 'The Liverpool and Manchester Railway opened; Manchester was the world’s first industrial city.' },
+  { year: 1869, lon: 32.55, lat: 30.6, place: 'Suez, Egypt', title: 'The Suez Canal', text: 'The canal joined the Mediterranean and the Red Sea, cutting weeks off voyages between Europe and Asia.' },
+  { year: 1868, lon: 139.69, lat: 35.69, place: 'Tokyo, Japan', title: 'The Meiji Restoration', text: 'Japan opened up and industrialised at astonishing speed, with Edo renamed Tokyo as its capital.' },
+  { year: 1917, lon: 30.31, lat: 59.94, place: 'St Petersburg, Russia', title: 'The Russian Revolution', text: 'Revolution toppled the Tsar and led to the Soviet Union, shaping the twentieth century.' },
+  { year: 1945, lon: 132.46, lat: 34.39, place: 'Hiroshima, Japan', title: 'The atomic bomb', text: 'Atomic bombs destroyed Hiroshima and Nagasaki; the Second World War ended weeks later.' },
+  { year: 1947, lon: 77.21, lat: 28.61, place: 'Delhi, India', title: 'Independence for India', text: 'India and Pakistan became independent, and partition uprooted some 15 million people.' },
+  { year: 1957, lon: 63.31, lat: 45.96, place: 'Baikonur, Kazakhstan', title: 'Into space', text: 'Sputnik, the first artificial satellite, was launched; in 1961 Yuri Gagarin became the first person in space.' },
+  { year: 1989, lon: 13.38, lat: 52.52, place: 'Berlin, Germany', title: 'The Berlin Wall falls', text: 'Crowds opened the wall dividing Berlin, and the Cold War soon came to an end.' },
+  { year: 1994, lon: 28.19, lat: -25.75, place: 'Pretoria, South Africa', title: 'The end of apartheid', text: 'Nelson Mandela became South Africa’s first president elected by all its people.' },
   { year: 1918, lon: -98, lat: 38, title: 'The 1918 flu pandemic', text: 'Influenza infected about a third of the world’s people and killed tens of millions.' },
   { year: 1945, lon: 20, lat: 50, title: 'Second World War', text: 'Some 70–85 million people died, around 3% of the world’s population.' },
   { year: 1960, lon: 113, lat: 33, title: 'Great Chinese Famine', text: 'Policies of the Great Leap Forward led to famine that killed tens of millions.' },
   { year: 1987, lon: 78, lat: 22, title: 'Five billion people', text: 'Medicine, vaccines and higher crop yields drove the fastest growth in human history.' },
   { year: 2011, lon: 0, lat: 20, title: 'Seven billion people', text: 'Growth was slowing as families got smaller almost everywhere.' },
-].map((e) => ({ ...e, ya: e.ya ?? NOW - e.year }));
+].map((e) => ({ ...e, ya: e.ya ?? NOW - (e.year < 0 ? e.year + 1 : e.year) })); // negative year = that many years BC (no year zero)
 
 // --------------------------------------------------------------- migration routes
 // The main routes people took, drawn as arrows that travel while they happen. Waypoints follow the

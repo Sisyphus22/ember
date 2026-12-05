@@ -347,9 +347,11 @@ export function createHistoryMode(ctx) {
     const card = $('event-card');
     if (!ev) { card.hidden = true; return; }
     card.hidden = false;
-    $('event-when').textContent = timeLabel(ev.ya);
+    $('event-when').textContent = timeLabel(ev.ya, !!ev.year);
     $('event-title').textContent = ev.title;
     $('event-text').textContent = ev.text;
+    $('event-where').textContent = ev.place ?? '';
+    $('event-where').hidden = !ev.place;
     card.onclick = () => flyTo(ev.lon, ev.lat, 2.4);
   }
   function updateEventCard() {
