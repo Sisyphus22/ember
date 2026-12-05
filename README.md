@@ -9,7 +9,7 @@
 - **Sea level:** raise the sea up to +1,000 m or lower it to −130 m. Water only spreads into land it can reach from the ocean, so inland basins stay dry until the sea gets to them. Ember shows the area flooded, its share of today's land, and the five countries that lose the most. Presets cover the last ice age, 2100 projections, the Greenland ice sheet and all of Earth's ice.
 - **Elevation:** land and sea floor in eleven height bands, each with its share of the Earth's surface. Smooth colours are an option.
 - **Temperature:** average air temperature for each month (1991–2020), with a play button that runs through the year, plus the hottest and coldest land and the share of land below freezing or above 30 °C.
-- **History:** one timeline from 2 million years ago to 2017. Before 10,000 BC it shows where each human species lived (*Homo erectus*, Neanderthals, Denisovans, *Homo sapiens* and others), with coastlines and ice sheets following the sea level of the time. From 10,000 BC it shows how many people lived where, from the HYDE 3.2.1 reconstruction, with world and country totals. Markers along the way open short notes on milestones, from the first stone tools to the Industrial Revolution; press play to watch it unfold.
+- **History:** one timeline from 2 million years ago to 2017. Before 10,000 BC it shows where each human species lived (*Homo erectus*, Neanderthals, Denisovans, *Homo sapiens* and others), with coastlines and ice sheets following the sea level of the time. From 10,000 BC it shows how many people lived where, from the HYDE 3.2.1 reconstruction, with world and country totals. Animated arrows trace the great journeys as they happen: *Homo erectus* out of Africa to Java and China, our own species along the coast to India, on to Australia, Europe, Siberia and across Beringia into the Americas, then farmers into Europe, the Bantu expansion and the Pacific voyagers. Each region only lights up once people arrive. Markers along the way open short notes on milestones, from the first stone tools to the Industrial Revolution; press play to watch it unfold at ½×, 1×, 2× or 4× speed.
 - **Terrain you can see:** the globe is drawn from elevation every 4 arc-minutes (about 7 km), and mountains really rise off the surface (30× by default, up to 100×). Ridges and valleys are shaded, and the major rivers and lakes are drawn on top; both can be switched off.
 - **Zoom right in:** close to the ground, Ember loads finer elevation for the area in view (1′, 30″ or down to 15″, about 450 m) from NOAA's ETOPO 2022 server, with sharp coastlines and thinner rivers to match. Each area downloads once and is kept in `%APPDATA%\Ember\tiles`; offline, the built-in 4′ terrain is used.
 - **Hover anywhere** for the country, coordinates, height or depth, temperature, and the water depth at the chosen sea level.
@@ -23,9 +23,9 @@
 |---|---|---|
 | ![](docs/mountains.png) | ![](docs/rivers.png) | ![](docs/closeup-tasmania.png) |
 
-| Human species, 48,000 years ago | People, AD 1125 |
-|---|---|
-| ![](docs/history-species.png) | ![](docs/history-people.png) |
+| Out of Africa, 74,000 years ago | Human species, 48,000 years ago | People, AD 1125 |
+|---|---|---|
+| ![](docs/history-routes.png) | ![](docs/history-species.png) | ![](docs/history-people.png) |
 
 ## Install (Windows)
 
@@ -64,7 +64,7 @@ Requires Node.js 20 or later.
 | [HYDE 3.2.1](https://doi.org/10.17026/dans-25g-gez3), Klein Goldewijk et al. (2017), Utrecht University / PBL, via DANS | Population from 10,000 BC to 2017 | CC0 |
 | [Spratt & Lisiecki (2016)](https://www.ncei.noaa.gov/access/paleo-search/study/19982) sea-level stack, NOAA WDS Paleoclimatology | Sea level over the last 800,000 years | Public domain |
 
-Human species ranges, ice-sheet outlines and the history notes are Ember's own simplified summary of the published fossil, archaeological and historical record: they show the broad picture, not exact borders.
+Human species ranges, migration routes and dates, ice-sheet outlines and the history notes are Ember's own simplified summary of the published fossil, archaeological and historical record: they show the broad picture, not exact borders.
 
 The sea-level scenarios are a simple "bathtub" model: they leave out tides, land rising or sinking, and how long ice takes to melt. Figures are approximate at the 10′ resolution.
 
@@ -72,7 +72,6 @@ The sea-level scenarios are a simple "bathtub" model: they leave out tides, land
 
 - Mars mode (MOLA elevation)
 - Land cover (ESA WorldCover) and population exposure (GHSL)
-- Finer elevation tiles when zoomed in
 
 ## Licence
 

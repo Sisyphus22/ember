@@ -231,3 +231,74 @@ export const EVENTS = [
   { year: 1987, lon: 78, lat: 22, title: 'Five billion people', text: 'Medicine, vaccines and higher crop yields drove the fastest growth in human history.' },
   { year: 2011, lon: 0, lat: 20, title: 'Seven billion people', text: 'Growth was slowing as families got smaller almost everywhere.' },
 ].map((e) => ({ ...e, ya: e.ya ?? NOW - e.year }));
+
+// --------------------------------------------------------------- migration routes
+// The main routes people took, drawn as arrows that travel while they happen. Waypoints follow the
+// coasts and land bridges of the time; `from` and `to` are when the move began and arrived (years ago),
+// matched to the finds in EVENTS and to the species ranges above. A simplified picture: real
+// dispersals were many small moves over generations, often back and forth.
+const ya = (year) => NOW - year; // calendar year (negative = BC) -> years ago
+export const ROUTES = [
+  // Homo erectus
+  { species: 'erectus', name: 'Homo erectus leaves Africa', from: 1_900_000, to: 1_800_000,
+    path: [[36, 2], [37, 12], [33, 24], [35, 32], [39, 37], [44.3, 41.3]] },
+  { species: 'erectus', name: 'Homo erectus crosses Asia to Java', from: 1_820_000, to: 1_560_000,
+    path: [[35, 32], [47, 32], [55, 29], [63, 27], [72, 24], [78, 22], [86, 23], [94, 21], [99, 13], [102, 4], [106, -4], [110.8, -7.5]] },
+  { species: 'erectus', name: 'Homo erectus reaches China', from: 1_700_000, to: 1_550_000,
+    path: [[94, 21], [101, 25], [106, 29], [109, 34], [115.9, 39.7]] },
+  { species: 'erectus', name: 'Early humans cross the sea to Flores', from: 900_000, to: 720_000,
+    path: [[110.8, -7.5], [115, -8.2], [118, -8.6], [121.1, -8.6]] },
+  // Into Europe
+  { species: 'antecessor', name: 'First people reach western Europe', from: 1_400_000, to: 1_200_000,
+    path: [[36, 32], [33, 38], [27, 41], [21, 43], [13, 45], [5, 44], [1, 42.5], [-3.5, 42.3]] },
+  // Neanderthals spread east
+  { species: 'neanderthalensis', name: 'Neanderthals spread east to the Altai', from: 200_000, to: 120_000,
+    path: [[16, 47], [30, 46], [44, 41], [55, 41], [66, 40], [76, 45], [84.7, 51.4]] },
+  // Homo sapiens
+  { species: 'sapiens', name: 'Early Homo sapiens reach the Levant', from: 135_000, to: 110_000,
+    path: [[36, 5], [37, 14], [33, 24], [32.5, 30], [35, 32.6]] },
+  { species: 'sapiens', name: 'Homo sapiens cross into Arabia', from: 125_000, to: 100_000,
+    path: [[40, 9], [43.4, 12.6], [45, 15], [48, 18]] },
+  { species: 'sapiens', name: 'Out of Africa along the coast to India', from: 80_000, to: 70_000,
+    path: [[39, 8], [43.4, 12.6], [49, 14.5], [55, 17], [59, 22.5], [62, 25.2], [67, 24.8], [72, 22], [76, 21]] },
+  { species: 'sapiens', name: 'Through South-East Asia to Australia', from: 72_000, to: 64_000,
+    path: [[76, 21], [83, 20], [89, 22], [94, 18], [98, 14], [101, 6], [104, 1], [108, -4], [114, -8], [119, -9], [124, -10], [128, -11.5], [132.6, -12.5]] },
+  { species: 'sapiens', name: 'Across Sahul to New Guinea', from: 63_000, to: 52_000,
+    path: [[132.6, -12.5], [136, -9], [140, -7], [144, -6]] },
+  { species: 'sapiens', name: 'Across Australia', from: 62_000, to: 45_000,
+    path: [[132.6, -12.5], [134, -18], [135, -24], [138, -30], [143, -36], [146.5, -42]] },
+  { species: 'sapiens', name: 'Into East Asia', from: 62_000, to: 50_000,
+    path: [[98, 14], [103, 20], [108, 26], [112, 30], [113, 34]] },
+  { species: 'sapiens', name: 'Into Europe', from: 52_000, to: 45_000,
+    path: [[35, 32.6], [36, 37], [32, 39.5], [29, 41], [25, 43], [20, 45], [15, 48], [5, 47], [-2, 43]] },
+  { species: 'sapiens', name: 'Across Central Asia to Siberia', from: 52_000, to: 40_000,
+    path: [[38, 34], [48, 36], [58, 38], [66, 40], [75, 45], [84.7, 51.4], [95, 53], [105, 53]] },
+  { species: 'sapiens', name: 'Over to Japan', from: 42_000, to: 38_000,
+    path: [[113, 34], [120, 37], [127, 37], [130, 34], [135, 35], [139, 36]] },
+  { species: 'sapiens', name: 'Across Beringia', from: 32_000, to: 24_000,
+    path: [[105, 53], [118, 58], [130, 62], [145, 64], [160, 65], [172, 66], [-172, 65], [-165, 64]] },
+  { species: 'sapiens', name: 'Down the Pacific coast of the Americas', from: 24_000, to: 21_000,
+    path: [[-165, 64], [-160, 58], [-150, 59], [-140, 58], [-133, 54], [-127, 48], [-124, 41], [-118, 34], [-106.3, 32.8]] },
+  { species: 'sapiens', name: 'Into South America', from: 18_000, to: 14_500,
+    path: [[-106.3, 32.8], [-101, 21], [-92, 15], [-84, 10], [-78, 6], [-79, -2], [-77, -11], [-71, -20], [-71, -30], [-73.2, -41.5]] },
+  { species: 'sapiens', name: 'Across North America', from: 16_000, to: 12_500,
+    path: [[-118, 34], [-110, 38], [-100, 40], [-90, 40], [-82, 38], [-76, 40]] },
+  // Farming peoples and seafarers, after 10,000 BC
+  { species: 'farmers', name: 'Farming spreads into Europe', from: ya(-7000), to: ya(-4000),
+    path: [[39, 36], [33, 38], [27, 39.5], [23, 40.5], [21, 44], [18, 47], [12, 50], [5, 51], [-2, 52]] },
+  { species: 'farmers', name: 'The Bantu expansion', from: ya(-1000), to: ya(500),
+    path: [[10.5, 6], [16, 1], [22, -2], [28, -5], [33, -10], [33, -17], [31, -24], [29, -29]] },
+  { species: 'seafarers', name: 'Austronesian voyagers sail south', from: ya(-3000), to: ya(-1350),
+    path: [[121, 23.5], [121.5, 18], [123, 12], [125, 5], [130, -1], [140, -3], [150, -4]] },
+  { species: 'seafarers', name: 'Lapita sailors reach Fiji and Samoa', from: ya(-1300), to: ya(-850),
+    path: [[150, -4], [158, -8], [166, -15], [178, -18], [-172, -14]] },
+  { species: 'seafarers', name: 'Polynesians reach Hawaii', from: ya(900), to: ya(1100),
+    path: [[-172, -14], [-160, -16], [-150, -17], [-152, 0], [-155.5, 19.6]] },
+  { species: 'seafarers', name: 'Polynesians reach Rapa Nui', from: ya(950), to: ya(1200),
+    path: [[-150, -17], [-138, -20], [-125, -24], [-109.4, -27.1]] },
+  { species: 'seafarers', name: 'Polynesians reach New Zealand', from: ya(1150), to: ya(1280),
+    path: [[-150, -17], [-160, -21], [-170, -28], [180, -34], [174.8, -41.2]] },
+  { species: 'seafarers', name: 'Norse voyages across the North Atlantic', from: ya(860), to: ya(1000),
+    path: [[5, 60], [-7, 62], [-21.9, 64.1], [-45, 61], [-55.6, 51.6]] },
+];
+export const ROUTE_COLORS = { farmers: '#ffb35c', seafarers: '#7fd3ff' };

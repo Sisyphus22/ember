@@ -24,6 +24,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Scripted screenshots keep drawing even when the window is behind others.
+      backgroundThrottling: !process.env.EMBER_SNAPSHOT,
     },
   });
   win.loadURL('ember://app/index.html');

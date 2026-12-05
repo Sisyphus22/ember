@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {
   SPECIES, EVENTS, ICE, iceFactor, seaLevelAt, posToYearsAgo, yearsAgoToPos, timeLabel, NOW, HYDE_START, HISTORY_START,
+  ROUTES, ROUTE_COLORS,
 } from './history.js';
 import { hexToRgb } from './palettes.js';
 
@@ -62,6 +63,45 @@ export function createHistoryMode(ctx) {
   const iceW = new Float32Array(PN);
   const speciesAt = new Uint16Array(PN); // bit per species with a strong presence, for the readout
 
+  // ---------------------------------------------------------- migration routes
+  // Each route is resampled every ~1.5° along great circles, with the time its arrow passes each point.
+  const lonLatVec = (lon, lat) => new THREE.Vector3(Math.cos(lat * D2R) * Math.sin(lon * D2R), Math.sin(lat * D2R), Math.cos(lat * D2R) * Math.cos(lon * D2R));
+  const speciesColor = Object.fromEntries(SPECIES.map((s) => [s.id, s.color]));
+  const routes = ROUTES.map((r) => {
+    const pts = [], dist = [0];
+    for (let k = 0; k < r.path.length - 1; k++) {
+      const a = lonLatVec(...r.path[k]), b = lonLatVec(...r.path[k + 1]);
+      const ang = a.angleTo(b), n = Math.max(1, Math.ceil(ang / (1.5 * D2R)));
+      for (let j = k === 0 ? 0 : 1; j <= n; j++) {
+        const t = j / n, sa = Math.sin((1 - t) * ang) / Math.sin(ang), sb = Math.sin(t * ang) / Math.sin(ang);
+        pts.push(ang < 1e-6 ? a.clone() : a.clone().multiplyScalar(sa).add(b.clone().multiplyScalar(sb)));
+        if (pts.length > 1) dist.push(dist[dist.length - 1] + pts[pts.length - 2].angleTo(pts[pts.length - 1]));
+      }
+    }
+    const L = dist[dist.length - 1];
+    return { ...r, pts, s: dist.map((d) => d / L), color: speciesColor[r.species] ?? ROUTE_COLORS[r.species] ?? '#ffd166',
+      p0: yearsAgoToPos(r.from), p1: yearsAgoToPos(r.to) };
+  });
+  const routeSpecies = { floresiensis: 'erectus' }; // Flores was reached by the ancestors of its people
+
+  // Ranges that appear later only start to grow once a route's arrow has reached them.
+  const gates = SPECIES.map((sp) => {
+    const sid = routeSpecies[sp.id] ?? sp.id;
+    const mine = routes.filter((r) => r.species === sid);
+    const n = Math.max(...sp.keys.map((k) => k.d.length));
+    return Array.from({ length: n }, (_, j) => {
+      const first = sp.keys.findIndex((k) => k.d[j] && k.d[j][2] > 0);
+      if (first <= 0 || !mine.length) return null;
+      const c = lonLatVec(sp.keys[first].d[j][0], sp.keys[first].d[j][1]);
+      let best = null;
+      for (const r of mine) r.pts.forEach((p, i) => {
+        const d = p.angleTo(c) * EARTH_R;
+        if (d < 1500 && (!best || d < best.d)) best = { d, t: r.from - (r.from - r.to) * r.s[i], ramp: 0.3 * (r.from - r.to) };
+      });
+      return best;
+    });
+  });
+
   // ---------------------------------------------------------- species model
   function discsAt(sp, ya) {
     if (ya > sp.from || ya < sp.to) return [];
@@ -74,7 +114,9 @@ export function createHistoryMode(ctx) {
     const n = Math.max(a.d.length, b.d.length), out = [];
     for (let j = 0; j < n; j++) {
       const da = a.d[j] ?? [b.d[j][0], b.d[j][1], 0], db = b.d[j] ?? [da[0], da[1], 0];
-      out.push([da[0] + (db[0] - da[0]) * f, da[1] + (db[1] - da[1]) * f, da[2] + (db[2] - da[2]) * f]);
+      const g = gates[SPECIES.indexOf(sp)][j];
+      const m = g ? Math.max(0, Math.min(1, (g.t - ya) / g.ramp)) : 1;
+      out.push([da[0] + (db[0] - da[0]) * f, da[1] + (db[1] - da[1]) * f, (da[2] + (db[2] - da[2]) * f) * m]);
     }
     return out;
   }
@@ -208,13 +250,73 @@ export function createHistoryMode(ctx) {
       $('hist-legend').innerHTML = `<p class="legend-title">Species alive now</p><ul class="species-list">` +
         activeSpecies.map((s) => `<li><span class="sw" style="background:${s.color}"></span><span><b>${s.name}</b><small>${s.note}</small></span></li>`).join('') +
         `</ul>` + (iceFactor(sea) > 0 ? `<p class="legend-ice"><span class="sw ice"></span>Ice sheets</p>` : '');
+      $('hist-legend').innerHTML += movingHtml();
       $('hist-stats').innerHTML = `<dt>Human species alive</dt><dd class="hot">${activeSpecies.length}</dd>`;
     } else {
       $('hist-sub').textContent = `People per km² · ${seaTxt}`;
       $('hist-legend').innerHTML = `<div class="ramp pop-ramp"></div><div class="scale-ends"><span>0.001</span><span>10,000 people per km²</span></div>`;
+      $('hist-legend').innerHTML += movingHtml();
       $('hist-stats').innerHTML = `<dt>People in the world</dt><dd class="hot">${fmtPeople(worldPopulation())}</dd>`;
     }
     updateEventCard();
+  }
+
+  function movingHtml() {
+    const moving = routes.filter((r) => ya <= r.from && ya >= r.to);
+    if (!moving.length) return '';
+    return `<p class="legend-title">On the move</p><ul class="species-list">` +
+      moving.map((r) => `<li><span class="sw arrow" style="color:${r.color}">➤</span><span>${r.name}</span></li>`).join('') + `</ul>`;
+  }
+
+  // Arrows: an SVG layer redrawn every frame from the globe's projection, so they stay sharp at any zoom.
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const routeSvg = document.createElementNS(SVGNS, 'svg');
+  routeSvg.setAttribute('class', 'routes');
+  $('markers').before(routeSvg);
+  for (const r of routes) {
+    const g = document.createElementNS(SVGNS, 'g');
+    g.style.color = r.color;
+    g.innerHTML = '<path class="route-glow"/><path class="route-line"/><path class="route-head"/>';
+    routeSvg.appendChild(g);
+    r.el = g; r.glow = g.children[0]; r.line = g.children[1]; r.head = g.children[2];
+    const t = document.createElementNS(SVGNS, 'title'); t.textContent = r.name; g.appendChild(t);
+  }
+  const LINGER = 0.035; // in timeline position: how long a finished route stays before fading away
+  const pv = new THREE.Vector3();
+  function updateRoutes(active) {
+    const camDir = camera.position.clone().normalize();
+    const w = window.innerWidth, h = window.innerHeight;
+    for (const r of routes) {
+      const vis = active && pos >= r.p0 && pos <= r.p1 + LINGER;
+      if (!vis) { r.el.style.display = 'none'; continue; }
+      const prog = Math.max(0, Math.min(1, (r.from - ya) / (r.from - r.to)));
+      let d = '', pen = false, last = null, prev = null, n = 0;
+      const step = (v) => {
+        const facing = v.dot(camDir) > 0.08;
+        if (!facing) { pen = false; return; }
+        pv.copy(v).multiplyScalar(1.006).project(camera);
+        const x = (pv.x * 0.5 + 0.5) * w, y = (-pv.y * 0.5 + 0.5) * h;
+        d += `${pen ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+        pen = true; prev = last; last = [x, y]; n++;
+      };
+      let i = 0;
+      for (; i < r.pts.length && r.s[i] <= prog; i++) step(r.pts[i]);
+      if (i < r.pts.length && i > 0) {
+        const f = (prog - r.s[i - 1]) / (r.s[i] - r.s[i - 1]);
+        step(r.pts[i - 1].clone().lerp(r.pts[i], f).normalize());
+      }
+      const fade = pos > r.p1 ? 1 - (pos - r.p1) / LINGER : 1;
+      r.el.style.display = '';
+      r.el.style.opacity = Math.max(0, fade).toFixed(2);
+      r.el.classList.toggle('done', prog >= 1);
+      r.glow.setAttribute('d', d); r.line.setAttribute('d', d);
+      // Arrowhead at the tip, pointing along the last stretch of the path.
+      if (pen && prev && prog < 1) {
+        const [x, y] = last, a = Math.atan2(y - prev[1], x - prev[0]), L = 13, W = 6.5;
+        const bx = x - Math.cos(a) * L, by = y - Math.sin(a) * L, nx = -Math.sin(a) * W, ny = Math.cos(a) * W;
+        r.head.setAttribute('d', `M${(x + Math.cos(a) * 3).toFixed(1)} ${(y + Math.sin(a) * 3).toFixed(1)}L${(bx + nx).toFixed(1)} ${(by + ny).toFixed(1)}L${(bx - nx).toFixed(1)} ${(by - ny).toFixed(1)}Z`);
+      } else r.head.setAttribute('d', '');
+    }
   }
 
   const markerLayer = $('markers');
@@ -295,6 +397,14 @@ export function createHistoryMode(ctx) {
     const target = dir > 0 ? sorted.find((m) => m.p > pos + 1e-4) : sorted.reverse().find((m) => m.p < pos - 1e-4);
     if (target) { setPos(target.p); showEvent(target.ev, true); }
   };
+  // Play speed: 1x runs the whole timeline in about five minutes.
+  let speed = 1;
+  for (const b of document.querySelectorAll('#hist-speed button')) {
+    b.addEventListener('click', () => {
+      speed = +b.dataset.speed;
+      for (const o of document.querySelectorAll('#hist-speed button')) o.setAttribute('aria-pressed', o === b);
+    });
+  }
   $('hist-prev').addEventListener('click', () => stepEvent(-1));
   $('hist-next').addEventListener('click', () => stepEvent(1));
 
@@ -309,11 +419,12 @@ export function createHistoryMode(ctx) {
     tick(now, active) {
       if (active && playing) {
         const dt = Math.min(0.1, (now - last) / 1000);
-        setPos(pos + dt * 0.011);
+        setPos(pos + dt * 0.0035 * speed);
         if (pos >= 1) { playing = false; $('hist-play').textContent = '▶'; }
       }
       last = now;
       updateMarkers(active);
+      updateRoutes(active);
     },
     // Readout rows for a point: [label, value] pairs.
     describe(lon, lat, countryId) {

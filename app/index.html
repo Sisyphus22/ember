@@ -77,13 +77,20 @@
           <div class="ticks" id="hist-ticks"></div>
         </div>
       </div>
+      <div class="speed" id="hist-speed" role="group" aria-label="Play speed">
+        <span>Speed</span>
+        <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="2" aria-pressed="false">2×</button>
+        <button type="button" data-speed="4" aria-pressed="false">4×</button>
+      </div>
       <div class="chips">
         <button type="button" id="hist-prev">← Earlier event</button>
         <button type="button" id="hist-next">Later event →</button>
       </div>
       <div id="hist-legend"></div>
       <dl class="stats" id="hist-stats"></dl>
-      <p class="fineprint">The timeline is stretched so recent times get more room. Species ranges are a simplified picture drawn from where fossils and tools have been found; population from 10,000 BC on comes from the HYDE 3.2.1 reconstruction.</p>
+      <p class="fineprint">The timeline is stretched so recent times get more room. Species ranges and the arrows of their journeys are a simplified picture drawn from where fossils and tools have been found and how old they are; population from 10,000 BC on comes from the HYDE 3.2.1 reconstruction.</p>
     </section>
   </aside>
 
@@ -132,7 +139,7 @@
       <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names (1:50m), and rivers and lakes (1:10m). Public domain.</li>
       <li><a href="https://doi.org/10.17026/dans-25g-gez3" target="_blank">HYDE 3.2.1</a>: population counts from 10,000 BC to 2017, read at 0.25°. Klein Goldewijk, Beusen, Doelman &amp; Stehfest (2017), Utrecht University / PBL, via DANS. CC0.</li>
       <li><a href="https://www.ncei.noaa.gov/access/paleo-search/study/19982" target="_blank">Global sea level over the last 800,000 years</a>: the long principal-component stack of Spratt &amp; Lisiecki (2016), NOAA World Data Service for Paleoclimatology. Public domain. Further back in time, and over the last 12,000 years, the sea follows a simple model.</li>
-      <li>Human species ranges, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>
+      <li>Human species ranges, migration routes, ice sheets and history notes in the History tab are Ember's own simplified summary of the published fossil, archaeological and historical record. They give the broad picture, not exact borders.</li>
     </ul>
     <p class="fineprint">Sea level scenarios are a simple “bathtub” model: they show which land lies below a given water height and can be reached from the ocean. They leave out tides, land rising or sinking, and the time it takes ice to melt.</p>
   </dialog>

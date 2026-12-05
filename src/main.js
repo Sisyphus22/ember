@@ -162,10 +162,15 @@ controls.maxDistance = 9;
 controls.autoRotateSpeed = 0.35;
 
 // Detailed elevation as a float texture (metres).
-const elevF = new Float32Array(RW * RH);
-for (let i = 0; i < elevF.length; i++) elevF[i] = relief[i];
-const elevTex = new THREE.DataTexture(elevF, RW, RH, THREE.RedFormat, THREE.FloatType);
-elevTex.magFilter = elevTex.minFilter = floatLinear ? THREE.LinearFilter : THREE.NearestFilter;
+// Stored as half floats (2 bytes, ~4 m steps at Everest's height) to keep graphics memory down.
+const elevH = new Uint16Array(RW * RH);
+{
+  const lut = new Uint16Array(65536); // every Int16 height maps to one half float
+  for (let v = -32768; v < 32768; v++) lut[v + 32768] = THREE.DataUtils.toHalfFloat(v);
+  for (let i = 0; i < elevH.length; i++) elevH[i] = lut[relief[i] + 32768];
+}
+const elevTex = new THREE.DataTexture(elevH, RW, RH, THREE.RedFormat, THREE.HalfFloatType);
+elevTex.magFilter = elevTex.minFilter = THREE.LinearFilter;
 elevTex.wrapS = THREE.RepeatWrapping;
 elevTex.needsUpdate = true;
 
@@ -177,7 +182,7 @@ maskTex.wrapS = THREE.RepeatWrapping;
 
 // Rivers (R) and lakes (G) from Natural Earth 1:10m, drawn once into a large texture.
 function buildWaterTexture() {
-  const W = 8192, H = 4096;
+  const W = 4096, H = 2048; // close up, detail.js draws rivers sharper for the area in view
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
@@ -206,7 +211,7 @@ function buildWaterTexture() {
   g.strokeStyle = '#ff0000';
   rivers.sort((a, b) => b[0] - a[0]);
   for (const [rank, start, n] of rivers) {
-    g.lineWidth = Math.max(0.9, 3.4 - rank * 0.28);
+    g.lineWidth = Math.max(0.7, 1.9 - rank * 0.15);
     g.globalAlpha = Math.min(1, 1.15 - rank * 0.06);
     trace(start, n, false); g.stroke();
   }
