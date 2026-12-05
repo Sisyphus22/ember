@@ -11,6 +11,7 @@
 - **Temperature:** average air temperature for each month (1991–2020), with a play button that runs through the year, plus the hottest and coldest land and the share of land below freezing or above 30 °C.
 - **History:** one timeline from 2 million years ago to 2017. Before 10,000 BC it shows where each human species lived (*Homo erectus*, Neanderthals, Denisovans, *Homo sapiens* and others), with coastlines and ice sheets following the sea level of the time. From 10,000 BC it shows how many people lived where, from the HYDE 3.2.1 reconstruction, with world and country totals. Markers along the way open short notes on milestones, from the first stone tools to the Industrial Revolution; press play to watch it unfold.
 - **Terrain you can see:** the globe is drawn from elevation every 4 arc-minutes (about 7 km), and mountains really rise off the surface (30× by default, up to 100×). Ridges and valleys are shaded, and the major rivers and lakes are drawn on top; both can be switched off.
+- **Zoom right in:** close to the ground, Ember loads finer elevation for the area in view (1′, 30″ or down to 15″, about 450 m) from NOAA's ETOPO 2022 server, with sharp coastlines and thinner rivers to match. Each area downloads once and is kept in `%APPDATA%\Ember	iles`; offline, the built-in 4′ terrain is used.
 - **Hover anywhere** for the country, coordinates, height or depth, temperature, and the water depth at the chosen sea level.
 - **Fly to any country** from the search box (press `/`). Adjust relief exaggeration, borders and auto-spin; keys `1`–`4` switch modes.
 
@@ -18,9 +19,9 @@
 |---|---|---|
 | ![](docs/flood.png) | ![](docs/elevation.png) | ![](docs/temperature.png) |
 
-| Himalaya and Tibet at 30× relief | Nile and Red Sea |
-|---|---|
-| ![](docs/mountains.png) | ![](docs/rivers.png) |
+| Himalaya and Tibet at 30× relief | Nile and Red Sea | Tasmania close up |
+|---|---|---|
+| ![](docs/mountains.png) | ![](docs/rivers.png) | ![](docs/closeup-tasmania.png) |
 
 | Human species, 48,000 years ago | People, AD 1125 |
 |---|---|
@@ -47,6 +48,7 @@ Requires Node.js 20 or later.
 - `scripts/build-data.mjs` downloads the source datasets and converts them into small binary grids in `app/data/`: elevation at 10 arc-minutes (2160 × 1080), monthly temperature at 0.5°, Natural Earth borders, and a 0.25° country lookup grid.
 - `scripts/build-history.py` reads the HYDE 3.2.1 population grids for 36 time steps straight out of the 5.3 GB archive at DANS with HTTP range requests, sums them to 0.25° and stores people per km² on a log scale (`app/data/population.bin.gz`), with world and country totals. It needs Python with `numpy` and `inflate64`.
 - `scripts/build-terrain.mjs` (`npm run terrain`) builds the detailed layers used only for drawing: ETOPO 2022 every 4 arc-minutes (`app/data/relief.bin.gz`) and the Natural Earth 1:10m rivers and lakes (`app/data/water.bin.gz`), which the app draws into a texture when it starts.
+- `src/detail.js` picks a detail level from the camera height, lays a 3 × 3 mosaic of 480 × 480 tiles over the view and blends it into the shader. `main.js` fetches the tiles from ERDDAP in binary (`.dods`) form and caches them on disk.
 - `src/main.js` (bundled with esbuild into `app/renderer.js`) renders the globe with Three.js. A custom shader displaces the sphere by elevation, shades the relief from the height field, and colours it by mode. Shorelines are drawn from the interpolated height, so they follow contours rather than data cells.
 - The sea-level model fills outward from the world ocean across every cell at or below the chosen level. Large lakes (Caspian, Great Lakes, Baikal, Dead Sea) keep their water but don't spread the sea. Dry depressions (Qattara, Lake Eyre, Turpan, Afar, Death Valley) stay land.
 - `main.js` is the Electron shell. It serves the app over a private `ember://` scheme and opens source links in your browser.

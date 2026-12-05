@@ -1,7 +1,8 @@
 // Builds Ember's detailed terrain layers (npm run terrain):
 //
 //   app/data/relief.bin.gz   Int16 [2700][5400]: ETOPO 2022 height in metres every 4 arc-minutes, north row first
-//   app/data/water.bin.gz    Float32 records of Natural Earth 1:10m rivers and lakes (see writeWater)
+//   app/data/water.bin.gz    Float32 records of Natural Earth 1:10m rivers and lakes (see buildWater)
+//   app/data/landborders.bin Float32 segments [lon0, lat0, lon1, lat1] of borders between countries on land
 //
 // The coarser 10' grid from build-data.mjs still drives the sea-level and statistics logic; these
 // layers only make the globe sharper: shading, mountain height, rivers and lakes.
@@ -96,5 +97,21 @@ async function buildWater() {
   console.log(`  ${nr} river lines, ${nl} lake rings, water.bin.gz ${(gz.length / 1e6).toFixed(1)} MB`);
 }
 
+// ---------------------------------------------------------------- land borders (Natural Earth 50m)
+// Only the borders between countries, without coastlines: the globe draws its own, finer coasts.
+async function buildLandBorders() {
+  const url = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_boundary_lines_land.geojson';
+  const gj = JSON.parse(await fetchCached('ne_50m_admin_0_boundary_lines_land.geojson', url));
+  const segs = [];
+  for (const f of gj.features) {
+    const g = f.geometry; if (!g) continue;
+    const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    for (const l of lines) for (let i = 1; i < l.length; i++) segs.push(l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]);
+  }
+  await writeFile(path.join(outDir, 'landborders.bin'), Buffer.from(new Float32Array(segs).buffer));
+  console.log(`Land borders: ${segs.length / 4} segments`);
+}
+
+await buildLandBorders();
 await buildWater();
 await buildRelief();

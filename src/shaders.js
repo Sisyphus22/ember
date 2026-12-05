@@ -66,8 +66,27 @@ export const GLOBE_FRAG = /* glsl */ `
   uniform vec3 uLight;
   uniform vec2 uTexel;
   uniform vec3 uCamPos;
+  uniform sampler2D uDetail;       // fine elevation mosaic around the view (see detail.js)
+  uniform sampler2D uDetailWater;  // rivers (R) and lakes (G) drawn for that mosaic
+  uniform vec4 uDetailBox;         // mosaic origin and size in the globe's uv
+  uniform vec2 uDetailTexel;       // one mosaic texel in the globe's uv
+  uniform float uDetailOn;
+  uniform vec2 uMaskTexel;
   varying vec3 vDir;
   varying vec3 vWorld;
+
+  vec2 detailQ(vec2 uv) { return vec2(fract(uv.x - uDetailBox.x) / uDetailBox.z, (uv.y - uDetailBox.y) / uDetailBox.w); }
+  // Detail weight: full inside the mosaic, fading out towards its edges.
+  float detailW(vec2 uv) {
+    if (uDetailOn <= 0.0) return 0.0;
+    vec2 q = detailQ(uv);
+    vec2 e = smoothstep(0.0, 0.08, q) * smoothstep(1.0, 0.92, q);
+    return uDetailOn * e.x * e.y;
+  }
+  float elevAt(vec2 uv, float w) {
+    float g = texture(uElev, uv).r;
+    return w > 0.0 ? mix(g, texture(uDetail, detailQ(uv)).r, w) : g;
+  }
 
   float elevT(float h) { return 0.5 + sign(h) * sqrt(min(abs(h), 11000.0) / 11000.0) * 0.5; }
   vec3 elevColor(float h) {
@@ -81,8 +100,18 @@ export const GLOBE_FRAG = /* glsl */ `
   void main() {
     vec3 d = normalize(vDir);
     vec2 uv = dirToUv(d);
-    float h = texture(uElev, uv).r;
+    float dw = detailW(uv);
+    vec2 tx = mix(uTexel, uDetailTexel, dw); // step for slopes: the finest data in use here
+    float h = elevAt(uv, dw);
     vec3 m = texture(uMask, uv).rgb;
+    if (dw > 0.0) {
+      // The water mask is coarser than the detail: let water reach a cell further, and the fine
+      // height decide where the shore actually runs.
+      vec2 mo = uMaskTexel * 1.2;
+      vec3 m4 = max(max(texture(uMask, uv + vec2(mo.x, 0.0)).rgb, texture(uMask, uv - vec2(mo.x, 0.0)).rgb),
+                    max(texture(uMask, uv + vec2(0.0, mo.y)).rgb, texture(uMask, uv - vec2(0.0, mo.y)).rgb));
+      m.rg = mix(m.rg, max(m.rg, m4.rg), dw);
+    }
     // The mask says which cells the sea can reach; the smoothly interpolated height decides where
     // inside them the shoreline runs, so coasts follow contours instead of the data's square cells.
     float aa = fwidth(h) * 0.7 + 0.5;
@@ -93,15 +122,15 @@ export const GLOBE_FRAG = /* glsl */ `
     // Relief shading from the height field: slope in metres per metre, east and north.
     float lat = asin(clamp(d.y, -1.0, 1.0));
     float lon = atan(d.x, d.z);
-    float cellY = PI * EARTH_M * uTexel.y;
-    float cellX = max(2.0 * PI * EARTH_M * uTexel.x * cos(lat), 2000.0);
-    float hE = texture(uElev, uv + vec2(uTexel.x, 0.0)).r;
-    float hW = texture(uElev, uv - vec2(uTexel.x, 0.0)).r;
-    float hN = texture(uElev, uv - vec2(0.0, uTexel.y)).r;
-    float hS = texture(uElev, uv + vec2(0.0, uTexel.y)).r;
+    float cellY = PI * EARTH_M * tx.y;
+    float cellX = max(2.0 * PI * EARTH_M * tx.x * cos(lat), 2.0 * PI * EARTH_M * tx.y * 0.05);
+    float hE = elevAt(uv + vec2(tx.x, 0.0), dw);
+    float hW = elevAt(uv - vec2(tx.x, 0.0), dw);
+    float hN = elevAt(uv - vec2(0.0, tx.y), dw);
+    float hS = elevAt(uv + vec2(0.0, tx.y), dw);
     vec3 east = vec3(cos(lon), 0.0, -sin(lon));
     vec3 north = vec3(-sin(lat) * sin(lon), cos(lat), -sin(lat) * cos(lon));
-    float k = 2.5 + uExag * 0.42;
+    float k = mix(2.5 + uExag * 0.42, 1.2 + uExag * 0.3, dw); // fine data has steeper slopes
     vec3 nLand = normalize(d - k * ((hE - hW) / (2.0 * cellX) * east + (hN - hS) / (2.0 * cellY) * north));
     vec3 nSea = normalize(d - 0.35 * k * ((hE - hW) / (2.0 * cellX) * east + (hN - hS) / (2.0 * cellY) * north));
 
@@ -111,10 +140,10 @@ export const GLOBE_FRAG = /* glsl */ `
     float diffSea = max(dot(nSea, L), 0.0);
     float diffFlat = max(dot(d, L), 0.0);
     // Cavity: valleys a touch darker and ridges lighter than their surroundings, so mountains stand out.
-    vec2 o3 = uTexel * 3.5;
-    float hRing = (texture(uElev, uv + vec2(o3.x, 0.0)).r + texture(uElev, uv - vec2(o3.x, 0.0)).r
-                 + texture(uElev, uv + vec2(0.0, o3.y)).r + texture(uElev, uv - vec2(0.0, o3.y)).r) * 0.25;
-    float cavity = clamp((h - hRing) / 450.0, -1.0, 1.0) * step(0.0, h);
+    vec2 o3 = tx * 3.5;
+    float hRing = (elevAt(uv + vec2(o3.x, 0.0), dw) + elevAt(uv - vec2(o3.x, 0.0), dw)
+                 + elevAt(uv + vec2(0.0, o3.y), dw) + elevAt(uv - vec2(0.0, o3.y), dw)) * 0.25;
+    float cavity = clamp((h - hRing) / mix(450.0, 220.0, dw), -1.0, 1.0) * step(0.0, h);
     float shadeLand = (0.30 + 0.88 * diffLand) * (1.0 + 0.22 * cavity);
     float shadeSea = 0.38 + 0.75 * diffSea;
 
@@ -162,6 +191,7 @@ export const GLOBE_FRAG = /* glsl */ `
     vec2 gx = dFdx(uv), gy = dFdy(uv);
     gx.x -= floor(gx.x + 0.5); gy.x -= floor(gy.x + 0.5);
     vec2 wt = textureGrad(uWater, uv, gx, gy).rg;
+    if (dw > 0.0) wt = mix(wt, texture(uDetailWater, detailQ(uv)).rg, dw);
     float onLand = (1.0 - water) * (1.0 - ocean) * uRivers;
     if (uMode != 2 && onLand > 0.0) {
       vec3 riverCol = uMode == 1 ? srgb(vec3(0.16, 0.38, 0.62)) : uMode == 3 ? srgb(vec3(0.12, 0.26, 0.40)) : srgb(vec3(0.26, 0.52, 0.70));

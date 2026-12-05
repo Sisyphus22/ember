@@ -5,6 +5,7 @@ import { GLOBE_VERT, GLOBE_FRAG, ATMOS_VERT, ATMOS_FRAG } from './shaders.js';
 import { buildPaletteTexture, ELEV_BANDS, TEMP_STOPS, hexToRgb } from './palettes.js';
 import { setSeaStack } from './history.js';
 import { createHistoryMode } from './historyMode.js';
+import { createDetail } from './detail.js';
 
 const EW = 2160, EH = 1080;   // elevation grid
 const TW = 720, TH = 360;     // temperature grid
@@ -29,7 +30,7 @@ async function loadGz(name) {
   return new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 
-const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, reliefBytes, waterBytes] = await Promise.all([
+const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, reliefBytes, waterBytes, landBorders] = await Promise.all([
   loadBin('elevation.bin', Int16Array),
   loadBin('temperature.bin', Int16Array),
   loadBin('borders.bin', Float32Array),
@@ -40,6 +41,7 @@ const [elev, tempRaw, borders, cgrid, countries, seaStack, popMeta, population, 
   loadGz('population.bin.gz'),
   loadGz('relief.bin.gz'),
   loadGz('water.bin.gz'),
+  loadBin('landborders.bin', Float32Array),
 ]);
 // Detailed terrain (4'): only for drawing; the 10' grid above drives sea level and statistics.
 const RW = 5400, RH = 2700;
@@ -155,7 +157,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.enablePan = false;
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.minDistance = 1.25;
+controls.minDistance = 1.04;
 controls.maxDistance = 9;
 controls.autoRotateSpeed = 0.35;
 
@@ -239,6 +241,7 @@ const uniforms = {
   uStepped: { value: 1 },
   uLight: { value: new THREE.Vector3(1, 1, 1).normalize() },
   uTexel: { value: new THREE.Vector2(1 / RW, 1 / RH) },
+  uMaskTexel: { value: new THREE.Vector2(1 / EW, 1 / EH) },
   uCamPos: { value: camera.position },
 };
 
@@ -303,7 +306,7 @@ function surfaceRadius(lon, lat) {
 }
 
 const borderGeo = new THREE.BufferGeometry();
-const borderPos = new Float32Array((borders.length / 4) * 6);
+const borderPos = new Float32Array((landBorders.length / 4) * 6);
 borderGeo.setAttribute('position', new THREE.BufferAttribute(borderPos, 3));
 const borderLines = new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xfff1e2, transparent: true, opacity: 0.32 }));
 scene.add(borderLines);
@@ -315,16 +318,16 @@ scene.add(highlightLines);
 let highlighted = null;
 
 const tmpV = new THREE.Vector3();
-function writeSegments(target, start, count, offset = 0) {
+function writeSegments(target, start, count, offset = 0, src = borders) {
   for (let s = 0; s < count; s++) {
     const k = (start + s) * 4;
-    const lon0 = borders[k], lat0 = borders[k + 1], lon1 = borders[k + 2], lat1 = borders[k + 3];
+    const lon0 = src[k], lat0 = src[k + 1], lon1 = src[k + 2], lat1 = src[k + 3];
     lonLatToVec(lon0, lat0, surfaceRadius(lon0, lat0), tmpV); target.set([tmpV.x, tmpV.y, tmpV.z], (offset + s) * 6);
     lonLatToVec(lon1, lat1, surfaceRadius(lon1, lat1), tmpV); target.set([tmpV.x, tmpV.y, tmpV.z], (offset + s) * 6 + 3);
   }
 }
 function updateBorders() {
-  writeSegments(borderPos, 0, borders.length / 4);
+  writeSegments(borderPos, 0, landBorders.length / 4, 0, landBorders);
   borderGeo.attributes.position.needsUpdate = true;
   borderGeo.computeBoundingSphere();
   if (highlighted) setHighlight(highlighted);
@@ -634,8 +637,14 @@ $('month-play').addEventListener('click', () => {
   lastPlay = performance.now();
 });
 
+// The relief slider sets the exaggeration seen from orbit; close up it eases towards a quarter of
+// that, so low coasts and hills don't turn into walls when you look at them from nearby.
+let userExag = 30, bordersExag = 30;
+const exagFor = (alt) => userExag * Math.min(1, Math.max(0.25, alt / 0.45));
 $('relief').addEventListener('input', (e) => {
-  uniforms.uExag.value = +e.target.value;
+  userExag = +e.target.value;
+  uniforms.uExag.value = exagFor(camera.position.length() - 1);
+  bordersExag = uniforms.uExag.value;
   $('relief-out').textContent = `${e.target.value}×`;
   paintRange(e.target);
   clearTimeout(reliefTimer);
@@ -667,9 +676,17 @@ window.addEventListener('keydown', (e) => {
 const lightView = new THREE.Vector3(-0.55, 0.55, 0.9).normalize();
 function frame(now) {
   stepFlight(now);
-  controls.rotateSpeed = 0.25 + 0.2 * (camera.position.length() - 1);
-  controls.zoomSpeed = 0.6 + 0.2 * (camera.position.length() - 1);
+  const alt = camera.position.length() - 1;
+  controls.rotateSpeed = Math.min(1, 0.04 + 0.26 * alt);
+  controls.zoomSpeed = 0.6 + 0.2 * alt;
   controls.update();
+  uniforms.uExag.value = exagFor(alt);
+  if (Math.abs(uniforms.uExag.value - bordersExag) > 0.06 * userExag) {
+    bordersExag = uniforms.uExag.value;
+    clearTimeout(reliefTimer);
+    reliefTimer = setTimeout(updateBorders, 60);
+  }
+  detail.tick(now);
   if (playing) {
     const dt = (now - lastPlay) / 1000; lastPlay = now;
     setMonth(month + dt * 1.2);
@@ -687,6 +704,8 @@ const history = createHistoryMode({
   elev, EW, EH, lakes, population, popMeta, countryById, uniforms, camera, flyTo, fmt, paintRange,
   onSeaLevel: (level) => { if (mode === 3) applyWater(level); },
 });
+
+const detail = createDetail({ renderer, relief, RW, RH, waterLines, uniforms, camera });
 
 // ------------------------------------------------------------------ start
 buildElevationLegend();
