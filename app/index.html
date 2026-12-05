@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+  <title>Ember</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="globe"></canvas>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <radialGradient id="bm" cx="50%" cy="62%" r="60%">
+            <stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ff7a2f"/><stop offset="1" stop-color="#b8321b"/>
+          </radialGradient>
+        </defs>
+        <path fill="url(#bm)" d="M16 2c1.6 4.6 7.5 8.4 7.5 15.2A7.5 7.5 0 0 1 16 30a7.5 7.5 0 0 1-7.5-7.8c0-3.3 1.7-5.4 3.1-7 .3 2 1.3 3.4 2.6 4.1C13.6 12.6 15.3 7.4 16 2z"/>
+      </svg>
+      <span class="brand-name">Ember</span>
+      <span class="brand-sub">living globe</span>
+    </div>
+
+    <div class="search" role="search">
+      <input id="search" type="search" placeholder="Fly to a country…" autocomplete="off" spellcheck="false" aria-label="Fly to a country">
+      <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+    </div>
+
+    <button id="open-sources" class="ghost-btn" type="button">Sources</button>
+  </header>
+
+  <aside class="panel" id="panel">
+    <nav class="modes" role="tablist" aria-label="Map mode">
+      <button role="tab" data-mode="0" aria-selected="true">Sea level</button>
+      <button role="tab" data-mode="1" aria-selected="false">Elevation</button>
+      <button role="tab" data-mode="2" aria-selected="false">Temperature</button>
+    </nav>
+
+    <section class="mode-body" data-for="0">
+      <div class="big-figure"><span id="sea-value">+0</span><small>m</small></div>
+      <p class="hint" id="sea-caption">Present-day coastline</p>
+      <input id="sea-slider" type="range" min="0" max="1000" step="1" value="0" aria-label="Sea level">
+      <div class="scale-ends"><span>−130 m</span><span>0</span><span>+1,000 m</span></div>
+      <div class="chips" id="sea-presets"></div>
+      <dl class="stats" id="sea-stats"></dl>
+      <p class="fineprint">Water only spreads into land it can reach from the ocean, so inland basins below sea level stay dry until the sea gets to them.</p>
+    </section>
+
+    <section class="mode-body" data-for="1" hidden>
+      <p class="hint">Land and sea floor in bands of height. Bars show each band's share of the Earth's surface.</p>
+      <ol class="band-legend" id="elev-legend"></ol>
+      <label class="toggle"><input type="checkbox" id="elev-stepped" checked> Show bands (off: smooth colours)</label>
+    </section>
+
+    <section class="mode-body" data-for="2" hidden>
+      <div class="big-figure month"><span id="month-name">January</span></div>
+      <p class="hint">Average air temperature, 1991–2020</p>
+      <div class="month-row">
+        <button id="month-play" class="round-btn" type="button" aria-label="Play through the year">▶</button>
+        <input id="month-slider" type="range" min="0" max="11.99" step="0.01" value="0" aria-label="Month">
+      </div>
+      <div class="ramp" id="temp-ramp"></div>
+      <div class="scale-ends"><span>−40 °C</span><span>0</span><span>+40 °C</span></div>
+      <dl class="stats" id="temp-stats"></dl>
+    </section>
+  </aside>
+
+  <section class="readout" id="readout" aria-live="polite">
+    <div class="readout-title" id="ro-place">Hover over the globe</div>
+    <dl>
+      <div><dt>Position</dt><dd id="ro-pos">–</dd></div>
+      <div><dt>Height</dt><dd id="ro-elev">–</dd></div>
+      <div><dt id="ro-temp-label">Temperature</dt><dd id="ro-temp">–</dd></div>
+      <div id="ro-sea-row"><dt>At this sea level</dt><dd id="ro-sea">–</dd></div>
+    </dl>
+  </section>
+
+  <footer class="dock">
+    <label class="dock-item">Relief
+      <input id="relief" type="range" min="0" max="60" step="1" value="18" aria-label="Relief exaggeration">
+      <output id="relief-out">18×</output>
+    </label>
+    <label class="dock-item toggle"><input type="checkbox" id="show-borders" checked> Borders</label>
+    <label class="dock-item toggle"><input type="checkbox" id="auto-spin"> Spin</label>
+    <button class="ghost-btn" id="reset-view" type="button">Reset view</button>
+  </footer>
+
+  <div class="loading" id="loading">
+    <div class="loading-glow"></div>
+    <p>Kindling the globe…</p>
+  </div>
+
+  <dialog id="sources-dialog" class="sources">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <h2>Sources</h2>
+    <p>Ember is built entirely from open data, processed into compact grids when the app is built.</p>
+    <ul>
+      <li><a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target="_blank">ETOPO 2022 Global Relief Model</a>: land height and sea-floor depth, read every 10 arc-minutes. NOAA National Centers for Environmental Information (2022), doi:10.25921/fd45-gt74. Public domain.</li>
+      <li><a href="https://psl.noaa.gov/data/gridded/data.ghcncams.html" target="_blank">GHCN_CAMS gridded 2 m temperature</a>: monthly averages over land for 1991–2020, at 0.5°. Fan &amp; van den Dool (2008), NOAA PSL. Public domain.</li>
+      <li><a href="https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html" target="_blank">NCEP/NCAR Reanalysis 1</a>: monthly long-term mean air temperature over the sea and where there are no land stations, adjusted for height at 6.5 °C per km. Kalnay et al. (1996), NOAA PSL. Public domain.</li>
+      <li><a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>: country borders and names, 1:50m. Public domain.</li>
+    </ul>
+    <p class="fineprint">Sea level scenarios are a simple “bathtub” model: they show which land lies below a given water height and can be reached from the ocean. They leave out tides, land rising or sinking, and the time it takes ice to melt.</p>
+  </dialog>
+
+  <script type="module" src="renderer.js"></script>
+</body>
+</html>

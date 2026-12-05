@@ -1,0 +1,164 @@
+// GLSL for the globe and its atmosphere. Positions on the unit sphere map to lon/lat as
+// x = cos(lat) sin(lon), y = sin(lat), z = cos(lat) cos(lon), so 0°E faces +Z.
+
+const COMMON = /* glsl */ `
+  const float PI = 3.14159265359;
+  const float EARTH_M = 6371000.0;
+  vec2 dirToUv(vec3 d) {
+    float lon = atan(d.x, d.z);
+    float lat = asin(clamp(d.y, -1.0, 1.0));
+    return vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+  }
+`;
+
+export const GLOBE_VERT = /* glsl */ `
+  ${COMMON}
+  uniform sampler2D uElev;
+  uniform sampler2D uMask;
+  uniform float uExag;
+  uniform float uSea;
+  uniform int uMode;
+  varying vec3 vDir;
+  varying vec3 vWorld;
+
+  void main() {
+    vec3 d = normalize(position);
+    vec2 uv = dirToUv(d);
+    float h = textureLod(uElev, uv, 0.0).r;
+    vec3 m = textureLod(uMask, uv, 0.0).rgb;
+    float wet = max(step(0.01, m.r) * step(h, uSea), step(0.5, m.b));
+    float sea0 = step(0.01, m.g) * step(h, 0.0);
+    float surf = max(h, 0.0) * (1.0 - sea0);
+    if (uMode == 0) surf = mix(surf, max(uSea, 0.0), wet);
+    vec3 p = d * (1.0 + uExag * surf / EARTH_M);
+    vDir = d;
+    vec4 w = modelMatrix * vec4(p, 1.0);
+    vWorld = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+
+export const GLOBE_FRAG = /* glsl */ `
+  ${COMMON}
+  uniform sampler2D uElev;
+  uniform sampler2D uMask;
+  uniform sampler2D uTemp;
+  uniform sampler2D uPalElev;
+  uniform sampler2D uPalElevStep;
+  uniform sampler2D uPalTemp;
+  uniform int uMode;
+  uniform float uSea;
+  uniform float uExag;
+  uniform float uStepped;
+  uniform vec3 uLight;
+  uniform vec2 uTexel;
+  uniform vec3 uCamPos;
+  varying vec3 vDir;
+  varying vec3 vWorld;
+
+  float elevT(float h) { return 0.5 + sign(h) * sqrt(min(abs(h), 11000.0) / 11000.0) * 0.5; }
+  vec3 elevColor(float h) {
+    vec2 c = vec2(elevT(h), 0.5);
+    return uStepped > 0.5 ? texture(uPalElevStep, c).rgb : texture(uPalElev, c).rgb;
+  }
+  // Colours below are written in sRGB, like CSS; the renderer works in linear light.
+  vec3 srgb(vec3 c) { return pow(c, vec3(2.2)); }
+  vec3 desaturate(vec3 c, float k) { return mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), k); }
+
+  void main() {
+    vec3 d = normalize(vDir);
+    vec2 uv = dirToUv(d);
+    float h = texture(uElev, uv).r;
+    vec3 m = texture(uMask, uv).rgb;
+    // The mask says which cells the sea can reach; the smoothly interpolated height decides where
+    // inside them the shoreline runs, so coasts follow contours instead of the data's square cells.
+    float aa = fwidth(h) * 0.7 + 0.5;
+    float lake = smoothstep(0.0, 0.35, m.b) * smoothstep(aa, -aa, h);
+    float water = max(smoothstep(0.0, 0.35, m.r) * smoothstep(uSea + aa, uSea - aa, h), lake);
+    float ocean = smoothstep(0.0, 0.35, m.g) * smoothstep(aa, -aa, h);
+
+    // Relief shading from the height field: slope in metres per metre, east and north.
+    float lat = asin(clamp(d.y, -1.0, 1.0));
+    float lon = atan(d.x, d.z);
+    float cellY = PI * EARTH_M * uTexel.y;
+    float cellX = max(2.0 * PI * EARTH_M * uTexel.x * cos(lat), 2000.0);
+    float hE = texture(uElev, uv + vec2(uTexel.x, 0.0)).r;
+    float hW = texture(uElev, uv - vec2(uTexel.x, 0.0)).r;
+    float hN = texture(uElev, uv - vec2(0.0, uTexel.y)).r;
+    float hS = texture(uElev, uv + vec2(0.0, uTexel.y)).r;
+    vec3 east = vec3(cos(lon), 0.0, -sin(lon));
+    vec3 north = vec3(-sin(lat) * sin(lon), cos(lat), -sin(lat) * cos(lon));
+    float k = 4.0 + uExag * 0.9;
+    vec3 nLand = normalize(d - k * ((hE - hW) / (2.0 * cellX) * east + (hN - hS) / (2.0 * cellY) * north));
+    vec3 nSea = normalize(d - 0.35 * k * ((hE - hW) / (2.0 * cellX) * east + (hN - hS) / (2.0 * cellY) * north));
+
+    vec3 L = normalize(uLight);
+    vec3 V = normalize(uCamPos - vWorld);
+    float diffLand = max(dot(nLand, L), 0.0);
+    float diffSea = max(dot(nSea, L), 0.0);
+    float diffFlat = max(dot(d, L), 0.0);
+    float shadeLand = 0.32 + 0.85 * diffLand;
+    float shadeSea = 0.38 + 0.75 * diffSea;
+
+    vec3 col;
+    float isWaterSurface = 0.0;
+
+    if (uMode == 0) {
+      // Sea level: muted land, today's sea in blues, newly drowned land glowing like embers.
+      vec3 land = desaturate(texture(uPalElev, vec2(elevT(max(h, 1.0)), 0.5)).rgb, 0.45) * 0.85 * shadeLand;
+      vec3 shelf = srgb(vec3(0.85, 0.74, 0.52)) * shadeLand;
+      float depth = max(uSea - h, 0.0);
+      vec3 sea = mix(srgb(vec3(0.20, 0.45, 0.60)), srgb(vec3(0.04, 0.10, 0.22)), smoothstep(0.0, 4500.0, depth)) * (0.55 + 0.5 * diffFlat);
+      vec3 flood = mix(srgb(vec3(1.0, 0.62, 0.25)), srgb(vec3(0.80, 0.20, 0.08)), smoothstep(0.0, 250.0, depth));
+      flood = mix(flood * (0.6 + 0.5 * diffLand), land, 0.12);
+      vec3 dry = mix(land, shelf, ocean);
+      vec3 wet = mix(flood, sea, ocean);
+      col = mix(dry, wet, water);
+      isWaterSurface = water;
+    } else if (uMode == 1) {
+      // Elevation: land and sea floor alike, both shaded.
+      float hh = ocean > 0.5 ? h : max(h, 1.0);
+      vec3 base = elevColor(hh);
+      col = base * mix(shadeLand, shadeSea, ocean);
+    } else {
+      // Temperature, with a lighter touch of relief on land.
+      float t = texture(uTemp, uv).r;
+      vec3 base = texture(uPalTemp, vec2(clamp((t + 45.0) / 90.0, 0.0, 1.0), 0.5)).rgb;
+      float shade = mix(0.55 + 0.55 * diffLand, 0.62 + 0.42 * diffFlat, ocean);
+      col = base * shade * mix(1.0, 0.86, ocean);
+    }
+
+    // Glint on open water.
+    vec3 H = normalize(L + V);
+    col += isWaterSurface * srgb(vec3(1.0, 0.92, 0.85)) * pow(max(dot(d, H), 0.0), 120.0) * 0.25;
+
+    // Soft rim towards the limb.
+    float rim = 1.0 - max(dot(d, V), 0.0);
+    col = mix(col, col * 0.55 + srgb(vec3(0.30, 0.38, 0.55)) * 0.25, pow(rim, 3.0) * 0.6);
+
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+export const ATMOS_VERT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    vView = normalize(cameraPosition - w.xyz);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+
+export const ATMOS_FRAG = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    // Back faces: brightest just outside the globe's edge, fading to nothing at the shell's rim.
+    float i = pow(smoothstep(0.0, 0.37, -dot(vNormal, vView)), 2.2) * 0.85;
+    vec3 c = mix(vec3(0.35, 0.55, 0.95), vec3(1.0, 0.62, 0.38), 0.18);
+    gl_FragColor = vec4(c * i, i);
+  }
+`;

@@ -1,0 +1,54 @@
+{
+  "name": "ember",
+  "version": "0.1.0",
+  "description": "Ember: an interactive desktop globe of sea level, elevation and temperature, built from open data.",
+  "main": "main.js",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "icon": "node scripts/make-icon.mjs",
+    "bundle": "esbuild src/main.js --bundle --format=esm --minify --target=chrome130 --outfile=app/renderer.js",
+    "start": "npm run bundle && electron .",
+    "dist": "npm run bundle && electron-builder --win nsis"
+  },
+  "author": "Ember contributors",
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "electron-winstaller@5.4.0": true
+  },
+  "productName": "Ember",
+  "build": {
+    "appId": "app.ember.globe",
+    "productName": "Ember",
+    "files": [
+      "main.js",
+      "app/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ember"
+    }
+  }
+}
